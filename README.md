@@ -45,9 +45,8 @@ assets/                 branding (icon.ico, icon.png, logo.svg)
 .github/workflows/      CI + release workflows
 ```
 
-## License
-
-MIT. See LICENSE.
+##LicenseM
+----
 
 ## Privacy
 
