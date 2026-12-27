@@ -17,6 +17,8 @@ PrivilegeEstimation=low
 [Files]
 ; Core binary
 Source: "target\release\zynix.exe"; DestDir: "{app}"; Flags: ignorearchives
+; WebView2 loader DLL (required by zynix.exe at runtime)
+Source: "target\release\WebView2Loader.dll"; DestDir: "{app}"; Flags: ignorearchives
 ; Assets
 Source: "assets\*.ico"; DestDir: "{app}"; Flags: ignorearchives
 Source: "assets\*.png"; DestDir: "{app}"; Flags: ignorearchives

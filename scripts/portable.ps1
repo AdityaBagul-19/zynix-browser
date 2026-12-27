@@ -21,6 +21,7 @@ New-Item -ItemType Directory -Force (Join-Path $out "Downloads") | Out-Null
 
 # Copy binary and assets
 Copy-Item "target/release/zynix.exe" (Join-Path $out "zynix.exe")
+Copy-Item "target/release/WebView2Loader.dll" (Join-Path $out "WebView2Loader.dll") -ErrorAction SilentlyContinue
 Copy-Item "assets/icon.ico" (Join-Path $out "icon.ico") -ErrorAction SilentlyContinue
 Copy-Item "README.md" "LICENSE" "PRIVACY.md" "THIRD_PARTY.md" -Destination $out -ErrorAction SilentlyContinue
 
