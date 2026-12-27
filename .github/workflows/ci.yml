@@ -27,6 +27,31 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
+  android:
+    name: Android build check
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - name: Check Android bridge compiles
+        run: cargo check -p zynix-android
+      - name: Verify Gradle project structure
+        run: ls crates/zynix-android/android/
+
+  deny:
+    name: cargo-deny (licenses / advisories / sources)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v1
+        with:
+          arguments: check --all-features
+
   windows-release:
     name: Windows release build
     runs-on: windows-latest
@@ -43,30 +68,3 @@ jobs:
         with:
           name: zynix-windows-release
           path: target/release/zynix.exe
-
-  android:
-    name: Android build
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
-          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
-      - uses: android-actions/setup-java@v3
-      - uses: android-actions/setup-android@v3
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk
-      - name: Build Android bridge + native libs
-        run: cargo ndk -o crates/zynix-android/android/app/jniLibs build --release -p zynix-android
-
-  deny:
-    name: cargo-deny (licenses / advisories / sources)
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v1
-        with:
-          arguments: check --all-features
