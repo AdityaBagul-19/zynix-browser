@@ -89,6 +89,57 @@ impl TabState {
     }
 }
 
+/// Cached bounds / visibility so we don't hammer COM SetBounds/SetIsVisible
+/// on every 80ms timer tick when nothing changed.
+struct ViewportCache {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
+    visible_tab_id: Option<String>,
+    dirty: bool,
+}
+
+impl ViewportCache {
+    fn new() -> Self {
+        Self {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            visible_tab_id: None,
+            dirty: true,
+        }
+    }
+
+    fn needs_update(
+        &mut self,
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+        visible_tab_id: &str,
+    ) -> bool {
+        if self.dirty
+            || self.left != left
+            || self.top != top
+            || self.right != right
+            || self.bottom != bottom
+            || self.visible_tab_id.as_deref() != Some(visible_tab_id)
+        {
+            self.left = left;
+            self.top = top;
+            self.right = right;
+            self.bottom = bottom;
+            self.visible_tab_id = Some(visible_tab_id.to_string());
+            self.dirty = false;
+            true
+        } else {
+            false
+        }
+    }
+}
+
 pub struct WindowHost {
     pub ui: AppWindow,
     pub shared: AppSharedWeak,
@@ -100,6 +151,8 @@ pub struct WindowHost {
     env_requested: RefCell<bool>,
     pending_urls: RefCell<HashMap<TabId, String>>,
     blocked_count: RefCell<i32>,
+    /// Cached viewport so COM calls only happen when geometry/visibility actually changes.
+    viewport_cache: RefCell<ViewportCache>,
 }
 
 impl WindowHost {
@@ -107,7 +160,7 @@ impl WindowHost {
         let ui = AppWindow::new()?;
         ui.set_private_mode(privacy.is_private());
         ui.set_window_caption(if privacy.is_private() {
-            "Zynix Browser — Private".into()
+            "Zynix Browser - Private".into()
         } else {
             "Zynix Browser".into()
         });
@@ -123,6 +176,7 @@ impl WindowHost {
             env_requested: RefCell::new(false),
             pending_urls: RefCell::new(HashMap::new()),
             blocked_count: RefCell::new(0),
+            viewport_cache: RefCell::new(ViewportCache::new()),
         });
 
         host.check_webview2_runtime();
@@ -343,7 +397,7 @@ impl WindowHost {
         let hwnd = extract_hwnd(&self.ui);
         if hwnd.0.is_null() {
             self.ui
-                .set_banner_text("Window handle not ready yet — try navigating again.".into());
+                .set_banner_text("Window handle not ready yet - try navigating again.".into());
             return;
         }
 
@@ -567,9 +621,9 @@ impl WindowHost {
             let _ = unsafe { wv.add_ProcessFailed(&handler, &mut token) };
         }
 
-        // 8. WebResourceRequested (adblock-rust ContentBlocker)
+        // 8. WebResourceRequested (adblock-rust ContentBlocker with in-memory shield cache)
         {
-            let filter_all = to_wide("*");
+            let filter_all = to_wide("*"); 
             let _ = unsafe {
                 wv.AddWebResourceRequestedFilter(
                     PCWSTR::from_raw(filter_all.as_ptr()),
@@ -609,8 +663,9 @@ impl WindowHost {
                         .unwrap_or_default();
 
                     if let Some(shared) = host.shared.upgrade() {
+                        // In-memory shield exception check — zero DB lock contention.
                         if let Some(site) = site_key(&page_url) {
-                            if shared.db.is_site_excepted(&site).unwrap_or(false) {
+                            if shared.is_site_excepted_cached(&site) {
                                 return Ok(());
                             }
                         }
@@ -662,6 +717,16 @@ impl WindowHost {
         let top = (self.ui.get_content_y() * scale).round() as i32;
         let width = (self.ui.get_content_w() * scale).round().max(1.0) as i32;
         let height = (self.ui.get_content_h() * scale).round().max(1.0) as i32;
+        let right = left + width;
+        let bottom = top + height;
+
+        let mut cache = self.viewport_cache.borrow_mut();
+        let needs_update = cache.needs_update(left, top, right, bottom, &active_id);
+
+        if !needs_update {
+            return;
+        }
+        drop(cache);
 
         let tabs = self.tabs.borrow();
         for t in tabs.iter() {
@@ -670,12 +735,7 @@ impl WindowHost {
             if let Some(c) = &t.controller {
                 unsafe {
                     if is_active_web {
-                        let _ = c.SetBounds(RECT {
-                            left,
-                            top,
-                            right: left + width,
-                            bottom: top + height,
-                        });
+                        let _ = c.SetBounds(RECT { left, top, right, bottom });
                         let _ = c.SetIsVisible(true);
                     } else {
                         let _ = c.SetIsVisible(false);
@@ -744,11 +804,11 @@ impl WindowHost {
             .unwrap_or_default();
 
         if let (Some(shared), Some(site)) = (self.shared.upgrade(), site_key(&url)) {
-            let currently_excepted = shared.db.is_site_excepted(&site).unwrap_or(false);
+            let currently_excepted = shared.is_site_excepted_cached(&site);
             if currently_excepted {
-                let _ = shared.db.remove_site_exception(&site);
+                let _ = shared.remove_site_exception_cached(&site);
             } else {
-                let _ = shared.db.add_site_exception(&site);
+                let _ = shared.add_site_exception_cached(&site);
             }
             self.sync_ui();
             self.reload_or_stop();
@@ -858,7 +918,7 @@ impl WindowHost {
             let shield_on = if let (Some(shared), Some(site)) =
                 (self.shared.upgrade(), site_key(&active.url))
             {
-                !shared.db.is_site_excepted(&site).unwrap_or(false)
+                !shared.is_site_excepted_cached(&site)
             } else {
                 true
             };
@@ -866,4 +926,7 @@ impl WindowHost {
         }
     }
 }
-    
+
+
+
+

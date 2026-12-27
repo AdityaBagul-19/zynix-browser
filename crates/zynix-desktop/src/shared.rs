@@ -1,5 +1,6 @@
 //! Shared application state (platform-neutral core + UI glue), shared by all browser windows.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -19,6 +20,10 @@ pub struct AppShared {
     pub notice_tx: Mutex<Option<std::sync::mpsc::Sender<zynix_core::DownloadNotice>>>,
     pub data_dir: PathBuf,
     pub profile_dir: PathBuf,
+    /// In-memory cache of whole-site shield exceptions (hostnames).
+    /// Loaded once at startup and updated when toggle_shield runs — avoids DB lock contention
+    /// inside the WebResourceRequested hot path.
+    pub shield_exceptions: RwLock<HashSet<String>>,
 }
 
 impl AppShared {
@@ -41,6 +46,12 @@ impl AppShared {
             None,
         );
 
+        // Load site exceptions into the in-memory cache.
+        let exceptions: HashSet<String> = db
+            .site_exceptions()
+            .map(|rows| rows.into_iter().map(|se| se.site).collect())
+            .unwrap_or_default();
+
         Ok(Self {
             db,
             settings: Mutex::new(settings),
@@ -50,6 +61,7 @@ impl AppShared {
             notice_tx: Mutex::new(None),
             data_dir,
             profile_dir,
+            shield_exceptions: RwLock::new(exceptions),
         })
     }
 
@@ -65,5 +77,24 @@ impl AppShared {
 
     pub fn blocker(&self) -> std::sync::RwLockReadGuard<'_, Arc<ContentBlocker>> {
         self.blocker.read().unwrap()
+    }
+
+    /// Check the in-memory shield-exception cache (zero DB contention).
+    pub fn is_site_excepted_cached(&self, site: &str) -> bool {
+        self.shield_exceptions.read().unwrap().contains(site)
+    }
+
+    /// Add a site to both the DB and the in-memory cache.
+    pub fn add_site_exception_cached(&self, site: &str) -> zynix_core::Result<()> {
+        self.db.add_site_exception(site)?;
+        self.shield_exceptions.write().unwrap().insert(site.to_string());
+        Ok(())
+    }
+
+    /// Remove a site from both the DB and the in-memory cache.
+    pub fn remove_site_exception_cached(&self, site: &str) -> zynix_core::Result<()> {
+        self.db.remove_site_exception(site)?;
+        self.shield_exceptions.write().unwrap().remove(site);
+        Ok(())
     }
 }

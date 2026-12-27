@@ -8,7 +8,6 @@ slint::include_modules!();
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
-use std::time::Duration;
 
 use slint::{ComponentHandle, Timer, TimerMode};
 use tokio::runtime::Runtime;
@@ -60,14 +59,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     main_host.ui.show()?;
     main_host.sync_active_webview_visibility_and_bounds();
 
-    // Keep WebView2 bounds synced when the window is resized
-    let resize_timer = Timer::default();
-    let wins_for_timer = Rc::clone(&windows);
-    resize_timer.start(TimerMode::Repeated, Duration::from_millis(80), move || {
-        for w in wins_for_timer.borrow().iter() {
-            w.sync_active_webview_visibility_and_bounds();
-        }
-    });
+    // Note: WebView2 bounds are synced lazily via slint timer in WindowHost
+    // (called on tab switch, sidebar toggle, banner dismiss, etc.)
 
     slint::run_event_loop()?;
     drop(rt);
@@ -201,4 +194,5 @@ fn apply_appearance(ui: &AppWindow, settings: &zynix_core::Settings, privacy: Pr
     }
     ui.set_compact(settings.appearance.compact_toolbar);
     ui.set_sidebar_visible(settings.appearance.sidebar_visible);
+    ui.set_reduce_motion(settings.new_tab.background_animation == zynix_core::AnimationPreference::Off);
 }
