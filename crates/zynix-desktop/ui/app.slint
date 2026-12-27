@@ -1,25 +1,29 @@
 import { LineEdit, ScrollView } from "std-widgets.slint";
 
 // ---------------------------------------------------------------------------
-// Theme Global — dark liquid-glass aesthetic
+// Theme Global — deep cosmic aesthetic
 // ---------------------------------------------------------------------------
 export global Theme {
     in-out property <bool> dark: true;
     in-out property <bool> private-mode: false;
     in-out property <bool> reduce-motion: false;
-    in-out property <color> accent: #8B5CF6;
+    in-out property <color> accent: #F43F5E;
 
-    out property <color> bg: { private-mode ? #0B0A15 : (dark ? #0A0B10 : #F5F6FA) };
-    out property <color> surface: { private-mode ? #131023 : (dark ? #11131E : #FFFFFF) };
-    out property <color> surface-alt: { private-mode ? #1B1733 : (dark ? #191C2A : #ECEEF6) };
-    out property <color> surface-hover: { private-mode ? #241E42 : (dark ? #212434 : #E2E6F0) };
-    out property <color> border: { private-mode ? #3D3066 : (dark ? #2A2E42 : #CFD5E2) };
+    out property <color> bg: { private-mode ? #0D0A18 : (dark ? #0B0F1A : #F5F6FA) };
+    out property <color> surface: { private-mode ? #161029 : (dark ? #0B0F1A : #FFFFFF) };
+    out property <color> surface-alt: { private-mode ? #1E1638 : (dark ? #0B101D : #ECEEF6) };
+    out property <color> surface-hover: { private-mode ? #2A2050 : (dark ? #141B2D : #E2E6F0) };
+    out property <color> border: { private-mode ? #34285E : (dark ? #1E2940 : #CFD5E2) };
     out property <color> border-focus: { accent };
-    out property <color> text: { dark ? #F1F2F8 : #12131B };
-    out property <color> text-dim: { dark ? #8E95AB : #5A6075 };
+    out property <color> text: { dark ? #F3F4F8 : #12131B };
+    out property <color> text-dim: { dark ? #94A0BC : #5A6075 };
     out property <color> danger: #E5484D;
     out property <color> success: #30A46C;
-    out property <color> glass: rgba(255, 255, 255, 0.06);
+    out property <color> glass: #0B101DCC;
+    out property <color> glass-border: #FFFFFF28;
+    out property <color> glass-hover-border: #38BDF8AA;
+    out property <color> focus-border: #F43F5EAA;
+    out property <color> shadow: #00000088;
 }
 
 // ---------------------------------------------------------------------------
@@ -57,44 +61,60 @@ export struct DownloadItem {
 }
 
 // ---------------------------------------------------------------------------
-// IconButton — clean vector icon button, 30x30, borderless until hovered
+// PathIcon — crisp 16x16 vector icon from SVG path commands
+// ---------------------------------------------------------------------------
+component PathIcon inherits Rectangle {
+    in property <string> d: "";
+    in property <color> tint: Theme.text;
+    in property <length> icon-size: 16px;
+    in property <length> sw: 1.6px;
+
+    width: icon-size;
+    height: icon-size;
+    background: #00000000;
+
+    Path {
+        x: 0px;
+        y: 0px;
+        width: root.icon-size;
+        height: root.icon-size;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.d;
+        fill: #00000000;
+        stroke: root.tint;
+        stroke-width: root.sw;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// IconButton — 30x30 hover pill with centered Path icon
 // ---------------------------------------------------------------------------
 component IconButton inherits Rectangle {
-    in property <string> icon;      // SVG path data
-    in property <string> label: "";
+    in property <string> icon-path: "";
     in property <bool> active: false;
     in property <bool> enabled: true;
     in property <bool> compact: false;
-    callback clicked;
+    in property <color> tint: Theme.text-dim;
+    callback clicked();
 
-    width: compact ? 28px : 32px;
-    height: compact ? 28px : 32px;
-    border-radius: 8px;
+    width: compact ? 28px : 30px;
+    height: compact ? 28px : 30px;
+    border-radius: 9px;
     background: !enabled ? #00000000 : (active ? Theme.accent : (btn-ta.has-hover ? Theme.surface-hover : #00000000));
     border-width: 1px;
-    border-color: active ? Theme.accent : Theme.border;
-    opacity: enabled ? 1.0 : 0.45;
+    border-color: active ? Theme.accent : #00000000;
+    opacity: enabled ? 1.0 : 0.4;
 
-    Rectangle {
-        x: (parent.width - 18px) / 2;
-        y: (parent.height - 18px) / 2;
-        width: 18px;
-        height: 18px;
-        // Render the SVG path as a filled shape using the icon path
-        // For now, render a text glyph as crisp vector substitute
-        visible: root.icon != "";
-    }
-
-    Text {
-        x: (parent.width - 18px) / 2;
-        y: (parent.height - 18px) / 2 - 2px;
-        width: 18px;
-        height: 18px;
-        text: root.icon;
-        color: active ? #FFFFFF : (btn-ta.has-hover ? Theme.text : Theme.text-dim);
-        font-size: 14px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    PathIcon {
+        x: (parent.width - 16px) / 2;
+        y: (parent.height - 16px) / 2;
+        d: root.icon-path;
+        tint: active ? #FFFFFF : (btn-ta.has-hover ? Theme.text : root.tint);
     }
 
     btn-ta := TouchArea {
@@ -105,7 +125,59 @@ component IconButton inherits Rectangle {
 }
 
 // ---------------------------------------------------------------------------
-// TabChip — modern pill/trapezoid tab, 38px height
+// PillButton — labeled action button with leading Path icon
+// ---------------------------------------------------------------------------
+component PillButton inherits Rectangle {
+    in property <string> icon-path: "";
+    in property <string> label: "";
+    in property <bool> active: false;
+    in property <bool> danger: false;
+
+    callback clicked();
+
+    height: 34px;
+    border-radius: 10px;
+    background: root.danger
+        ? (act-ta.has-hover ? rgba(229, 72, 77, 0.22) : rgba(229, 72, 77, 0.10))
+        : (root.active ? Theme.accent : (act-ta.has-hover ? Theme.surface-hover : Theme.surface-alt));
+    border-width: 1px;
+    border-color: root.danger
+        ? rgba(229, 72, 77, 0.45)
+        : (root.active ? Theme.accent : Theme.border);
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+
+        PathIcon {
+            d: root.icon-path;
+            tint: root.danger
+                ? #FF8A8F
+                : (root.active ? #FFFFFF : (act-ta.has-hover ? Theme.text : Theme.text-dim));
+        }
+
+        Text {
+            text: root.label;
+            color: root.danger
+                ? #FFB4B8
+                : (root.active ? #FFFFFF : Theme.text);
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+
+    act-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// TabChip — rounded 9px pill tab, 140-220px wide
 // ---------------------------------------------------------------------------
 component TabChip inherits Rectangle {
     in property <TabItem> item;
@@ -113,10 +185,10 @@ component TabChip inherits Rectangle {
     callback select();
     callback close();
 
-    min-width: 110px;
-    max-width: 200px;
-    height: 38px;
-    border-radius: 19px;
+    min-width: 140px;
+    max-width: 220px;
+    height: 30px;
+    border-radius: 9px;
     background: active ? Theme.surface-hover : (tab-ta.has-hover ? Theme.surface-alt : Theme.surface);
     border-width: 1px;
     border-color: active ? Theme.accent : Theme.border;
@@ -127,20 +199,20 @@ component TabChip inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 8px;
+        padding-left: 10px;
+        padding-right: 6px;
         spacing: 8px;
 
-        // Favicon placeholder (circle with first letter)
         Rectangle {
-            width: 20px;
-            height: 20px;
-            border-radius: 10px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
             background: active ? Theme.accent : Theme.border;
+
             Text {
                 text: "Z";
                 color: #FFFFFF;
-                font-size: 11px;
+                font-size: 10px;
                 font-weight: 700;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -148,37 +220,35 @@ component TabChip inherits Rectangle {
         }
 
         Text {
-            text: item.loading ? "…" : (item.title == "" ? "New Tab" : item.title);
+            text: item.title == "" ? "New Tab" : item.title;
             color: active ? Theme.text : Theme.text-dim;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: active ? 600 : 400;
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
         }
 
-        // Loading spinner overlay
         if (item.loading) : Rectangle {
-            width: 14px;
-            height: 14px;
-            border-radius: 7px;
-            border-width: 2px;
-            border-color: Theme.accent;
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.accent;
         }
 
         Rectangle {
-            width: 20px;
-            height: 20px;
-            border-radius: 10px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
             background: close-ta.has-hover ? Theme.danger : #00000000;
 
-            Text {
-                text: "✕";
-                color: close-ta.has-hover ? #FFFFFF : Theme.text-dim;
-                font-size: 12px;
-                font-weight: 700;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            PathIcon {
+                x: 2px;
+                y: 2px;
+                icon-size: 12px;
+                sw: 1.7px;
+                d: "M4 4 L12 12 M12 4 L4 12";
+                tint: close-ta.has-hover ? #FFFFFF : Theme.text-dim;
             }
 
             close-ta := TouchArea {
@@ -186,6 +256,99 @@ component TabChip inherits Rectangle {
                 clicked => { root.close(); }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SidebarTab — icon + label tab row
+// ---------------------------------------------------------------------------
+component SidebarTab inherits Rectangle {
+    in property <string> icon-path: "";
+    in property <string> label: "";
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: 9px;
+    background: active ? Theme.accent : (sbt-ta.has-hover ? Theme.surface-hover : #00000000);
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+
+        PathIcon {
+            d: root.icon-path;
+            tint: root.active ? #FFFFFF : Theme.text-dim;
+        }
+
+        Text {
+            text: root.label;
+            color: root.active ? #FFFFFF : Theme.text;
+            font-size: 13px;
+            font-weight: root.active ? 600 : 400;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+    }
+
+    sbt-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SidebarCard — list card with title + dimmed URL/status
+// ---------------------------------------------------------------------------
+component SidebarCard inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <string> icon-path: "";
+    callback clicked();
+
+    height: 48px;
+    border-radius: 10px;
+    background: card-ta.has-hover ? Theme.surface-hover : Theme.surface-alt;
+    border-width: 1px;
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+
+        PathIcon {
+            d: root.icon-path;
+            tint: Theme.text-dim;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+
+            Text {
+                text: root.title == "" ? root.subtitle : root.title;
+                color: Theme.text;
+                font-size: 12px;
+                font-weight: 500;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.subtitle;
+                color: Theme.text-dim;
+                font-size: 11px;
+                overflow: elide;
+                visible: root.title != "";
+            }
+        }
+    }
+
+    card-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
     }
 }
 
@@ -260,25 +423,25 @@ export component AppWindow inherits Window {
         y: 0px;
         width: parent.width;
         height: 38px;
-        background: #0A0B10;
+        background: Theme.bg;
 
         HorizontalLayout {
             padding-left: 10px;
             padding-right: 10px;
-            padding-top: 2px;
-            padding-bottom: 2px;
-            spacing: 6px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 8px;
 
-            // Private mode pill badge
             if (root.private-mode) : Rectangle {
-                width: 72px;
-                height: 30px;
-                border-radius: 15px;
+                width: 74px;
+                height: 26px;
+                border-radius: 13px;
                 background: #6D28D9;
+
                 Text {
                     text: "PRIVATE";
                     color: #FFFFFF;
-                    font-size: 11px;
+                    font-size: 10px;
                     font-weight: 700;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -293,19 +456,46 @@ export component AppWindow inherits Window {
             }
 
             IconButton {
-                icon: "+";
+                icon-path: "M8 3 L8 13 M3 8 L13 8";
                 clicked => { root.new-tab(); }
             }
 
             Rectangle { horizontal-stretch: 1; }
 
-            // Incognito / private window pill
-            IconButton {
-                icon: "🕶";
-                label: "";
-                width: 52px;
-                active: root.private-mode;
-                clicked => { root.new-private-window(); }
+            // Private Window pill — far right
+            Rectangle {
+                width: 96px;
+                height: 28px;
+                border-radius: 14px;
+                background: priv-ta.has-hover ? Theme.surface-hover : Theme.surface;
+                border-width: 1px;
+                border-color: root.private-mode ? Theme.accent : Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 6px;
+
+                    PathIcon {
+                        icon-size: 14px;
+                        sw: 1.5px;
+                        d: "M2 8.5 C2 6 4.5 5 8 5 C11.5 5 14 6 14 8.5 C14 10.5 11.5 11.5 8 11.5 C4.5 11.5 2 10.5 2 8.5 Z M5 8.5 L5.6 8.5 M10.4 8.5 L11 8.5";
+                        tint: root.private-mode ? Theme.accent : Theme.text-dim;
+                    }
+
+                    Text {
+                        text: "Private";
+                        color: root.private-mode ? Theme.accent : Theme.text;
+                        font-size: 11px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+
+                priv-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.new-private-window(); }
+                }
             }
         }
     }
@@ -319,7 +509,7 @@ export component AppWindow inherits Window {
         width: parent.width;
         height: 44px;
         background: Theme.surface;
-        border-width: 0px;
+        border-width: 1px;
         border-color: Theme.border;
 
         HorizontalLayout {
@@ -331,49 +521,64 @@ export component AppWindow inherits Window {
 
             // Back
             IconButton {
-                icon: "◀";
+                icon-path: "M10 3 L5 8 L10 13";
                 enabled: root.can-back;
                 clicked => { root.nav-back(); }
             }
 
             // Forward
             IconButton {
-                icon: "▶";
+                icon-path: "M6 3 L11 8 L6 13";
                 enabled: root.can-forward;
                 clicked => { root.nav-forward(); }
             }
 
             // Reload / Stop
             IconButton {
-                icon: root.loading ? "✕" : "⟳";
+                icon-path: root.loading
+                    ? "M4 4 L12 12 M12 4 L4 12"
+                    : "M13 8 A5 5 0 1 0 11 4 M11 1.5 L11 4.5 L8 4.5";
                 clicked => { root.reload-stop(); }
             }
 
             // Home
             IconButton {
-                icon: "⌂";
-                width: 32px;
+                icon-path: "M2.5 8 L8 2.5 L13.5 8 M4.5 7 L4.5 13.5 L11.5 13.5 L11.5 7";
                 clicked => { root.open-url("zynix://newtab"); }
             }
 
-            // Pill-shaped Omnibox / Address Bar
+            // Pill-shaped frosted-glass Omnibox
             Rectangle {
                 horizontal-stretch: 1;
                 height: 32px;
-                border-radius: 16px;
-                background: addr-edit.has-focus ? Theme.surface : Theme.surface-alt;
-                border-width: 1.5px;
-                border-color: addr-edit.has-focus ? Theme.border-focus : Theme.border;
+                border-radius: 18px;
+                background: Theme.glass;
+                border-width: 1px;
+                border-color: addr-edit.has-focus ? Theme.focus-border : Theme.glass-border;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000088;
+                drop-shadow-offset-y: 4px;
 
                 HorizontalLayout {
                     padding-left: 14px;
-                    padding-right: 10px;
-                    spacing: 10px;
+                    padding-right: 8px;
+                    spacing: 8px;
 
-                    // Lock / search icon on left
-                    Text {
-                        text: "🔒";
-                        font-size: 13px;
+                    // Lock when showing a site, search when empty
+                    PathIcon {
+                        icon-size: 14px;
+                        sw: 1.5px;
+                        d: "M4 7 L12 7 L12 14 L4 14 Z M5.5 7 L5.5 5 A2.5 2.5 0 0 1 10.5 5 L10.5 7";
+                        tint: addr-edit.has-focus ? Theme.accent : Theme.text-dim;
+                        visible: root.url-text != "";
+                    }
+
+                    PathIcon {
+                        icon-size: 14px;
+                        sw: 1.5px;
+                        d: "M7 12 A5 5 0 1 1 7 2 A5 5 0 0 1 7 12 Z M10.8 10.8 L14 14";
+                        tint: addr-edit.has-focus ? Theme.accent : Theme.text-dim;
+                        visible: root.url-text == "";
                     }
 
                     addr-edit := LineEdit {
@@ -384,52 +589,61 @@ export component AppWindow inherits Window {
                         accepted(txt) => { root.address-submitted(txt); }
                     }
 
-                    // Bookmark star toggle (right inside address bar)
+                    // Inline bookmark star toggle
                     IconButton {
-                        icon: "☆";
-                        width: 32px;
+                        icon-path: "M8 1.5 L10 6 L14.5 6.4 L11 9.3 L12.2 14 L8 11.4 L3.8 14 L5 9.3 L1.5 6.4 L6 6 Z";
+                        compact: true;
                         clicked => { root.toggle-bookmark-star(); }
                     }
 
-                    // Zynix Shield badge showing blocked count
+                    // Zynix Shield badge with blocked count
                     Rectangle {
-                        height: 24px;
-                        border-radius: 12px;
-                        background: root.shield-enabled ? Theme.accent : Theme.surface-alt;
+                        width: 74px;
+                        height: 28px;
+                        border-radius: 14px;
+                        background: root.shield-enabled ? Theme.accent : Theme.surface;
+                        border-width: 1px;
+                        border-color: root.shield-enabled ? Theme.accent : Theme.border;
+
                         HorizontalLayout {
-                            padding-left: 8px;
+                            padding-left: 9px;
                             padding-right: 8px;
-                            spacing: 4px;
-                            Text {
-                                text: "🛡";
-                                font-size: 12px;
+                            spacing: 5px;
+
+                            PathIcon {
+                                icon-size: 14px;
+                                sw: 1.5px;
+                                d: "M8 1.5 L13.5 3.5 L13.5 8 C13.5 11 11 13.2 8 14.5 C5 13.2 2.5 11 2.5 8 L2.5 3.5 Z";
+                                tint: root.shield-enabled ? #FFFFFF : Theme.text-dim;
                             }
+
                             Text {
                                 text: "\{root.blocked-count}";
-                                color: #FFFFFF;
+                                color: root.shield-enabled ? #FFFFFF : Theme.text;
                                 font-size: 11px;
                                 font-weight: 600;
-                                visible: root.blocked-count > 0;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
                             }
-                            ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.shield-toggle(); }
-                            }
+                        }
+
+                        shield-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.shield-toggle(); }
                         }
                     }
                 }
             }
 
-            // Downloads icon button
+            // Downloads
             IconButton {
-                icon: "⭯";
+                icon-path: "M8 2 L8 10 M4.5 7 L8 10.5 L11.5 7 M3 13.5 L13 13.5";
                 clicked => { root.sidebar-tab = 2; root.sidebar-toggle(); }
             }
 
-            // Sidebar / Settings icon button
+            // Sidebar toggle
             IconButton {
-                icon: "☰";
-                width: 32px;
+                icon-path: "M2.5 3.5 L13.5 3.5 L13.5 12.5 L2.5 12.5 Z M6.5 3.5 L6.5 12.5";
                 active: root.sidebar-visible;
                 clicked => { root.sidebar-toggle(); }
             }
@@ -450,7 +664,15 @@ export component AppWindow inherits Window {
 
         HorizontalLayout {
             padding-left: 14px;
-            padding-right: 14px;
+            padding-right: 8px;
+            spacing: 8px;
+
+            PathIcon {
+                d: "M8 2 L14.5 13.5 L1.5 13.5 Z M8 6 L8 9.5 M8 11.5 L8 12";
+                tint: #FF8A8F;
+                icon-size: 14px;
+            }
+
             Text {
                 text: root.banner-text;
                 color: #FFD6DC;
@@ -458,8 +680,9 @@ export component AppWindow inherits Window {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
+
             IconButton {
-                icon: "✕";
+                icon-path: "M4 4 L12 12 M12 4 L4 12";
                 compact: true;
                 clicked => { root.banner-dismiss(); }
             }
@@ -472,7 +695,7 @@ export component AppWindow inherits Window {
     content-area := Rectangle {
         x: 0px;
         y: root.banner-text != "" ? 116px : 82px;
-        width: root.sidebar-visible ? parent.width - 280px : parent.width;
+        width: root.sidebar-visible ? parent.width - 270px : parent.width;
         height: parent.height - self.y;
         background: #050509;
         clip: true;
@@ -481,160 +704,220 @@ export component AppWindow inherits Window {
         if (root.page-kind == 1) : Rectangle {
             width: parent.width;
             height: parent.height;
-            background: root.private-mode
-                ? @radial-gradient(circle, #1E133D 0%, #0F0B1E 55%, #07050E 100%)
-                : @radial-gradient(circle, #120D25 0%, #0A0814 55%, #050409 100%);
+            background: #05060B;
 
-            // Starfield background — pauses when unfocused / Reduce Motion
-            // Starfield background — 60 stars in a grid pattern
-            // Stars are visible only on New Tab page (page-kind == 1) and when not reducing motion
-            for i in 60 : Rectangle {
-                x: Math.mod(i, 12) * 90px;
-                y: Math.mod(i / 12, 7) * 90px;
-                width: 2px;
-                height: 2px;
-                border-radius: 1px;
-                background: #FFFFFF;
-                opacity: 0.6;
-                visible: root.page-kind == 1 && !root.reduce-motion;
-            }
-
-            // Zynix wordmark + prism emblem
-            VerticalLayout {
+            // Nebula wallpaper background
+            Image {
+                x: 0px;
+                y: 0px;
                 width: parent.width;
                 height: parent.height;
-                alignment: center;
-                spacing: 20px;
+                source: @image-url("assets/nebula-bg.png");
+                image-fit: cover;
+            }
 
-                // Geometric prism / ring emblem
+            // Subtle dark vignette overlay for text contrast
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: #05070E66;
+            }
+
+            // Organic starfield - twinkle paused when reduce-motion is on
+            for i in 28 : Rectangle {
+                x: Math.mod(i * 137 + 29, 97) * parent.width / 97;
+                y: Math.mod(i * 89 + 17, 89) * parent.height / 89;
+                width: 1px + Math.mod(i * 3, 3) * 1px;
+                height: 1px + Math.mod(i * 3, 3) * 1px;
+                border-radius: 1.5px;
+                background: i == 0 ? #C4B5FD : #FFFFFF;
+                opacity: root.reduce-motion
+                    ? (0.20 + Math.mod(i * 7, 10) / 18)
+                    : (0.20 + Math.mod(i * 7, 10) / 18) * (0.72 + 0.28 * sin(animation-tick() / 2s * 360deg + Math.mod(i * 67, 360) * 1deg));
+            }
+
+            // Centered Zynix Z glass emblem
+            emblem := Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: max(8px, (parent.height - 388px) / 2);
+                width: 120px;
+                height: 120px;
+                border-radius: 60px;
+                background: @radial-gradient(circle, rgba(244, 63, 94, 0.34) 0%, rgba(139, 92, 246, 0.18) 42%, #00000000 72%);
+                border-width: 1px;
+                border-color: Theme.glass-border;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000088;
+
                 Rectangle {
-                    width: 120px;
-                    height: 120px;
-                    border-radius: 60px;
-                    background: @linear-gradient(135deg, #8B5CF6 0%, #3B82F6 50%, #8B5CF6 100%);
-                    // Prism ring cutout effect
-                    Rectangle {
-                        width: 70px;
-                        height: 70px;
-                        x: 25px;
-                        y: 25px;
-                        border-radius: 35px;
-                        background: Theme.bg;
-                    }
+                    x: 14px;
+                    y: 14px;
+                    width: 92px;
+                    height: 92px;
+                    border-radius: 46px;
+                    background: #0B101DCC;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                }
+
+                Rectangle {
+                    x: 38px;
+                    y: 38px;
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 14px;
+                    background: @linear-gradient(135deg, #F43F5E 0%, #8B5CF6 100%);
+                    border-width: 1px;
+                    border-color: #FFFFFF44;
+
                     Text {
                         text: "Z";
                         color: #FFFFFF;
-                        font-size: 42px;
+                        font-size: 24px;
                         font-weight: 800;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
                 }
+            }
 
-                Text {
-                    text: root.private-mode ? "Zynix Private" : "Zynix";
-                    color: #FFFFFF;
-                    font-size: 36px;
-                    font-weight: 800;
-                    horizontal-alignment: center;
-                }
+            // Title
+            newtab-title := Text {
+                x: (parent.width - self.width) / 2;
+                y: emblem.y + emblem.height + 6px;
+                width: min(580px, parent.width - 48px);
+                text: root.private-mode ? "Zynix Private" : "Zynix";
+                color: #FFFFFF;
+                font-size: 34px;
+                font-weight: 800;
+                horizontal-alignment: center;
+                height: 42px;
+            }
 
-                Text {
-                    text: root.private-mode
-                        ? "Private mode: history, cookies, and cache stay in memory — wiped on close."
-                        : "Fast, low-RAM browsing with Shield ad-blocking and Prism download acceleration.";
-                    color: Theme.text-dim;
-                    font-size: 13px;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
-                }
+            // Subtitle
+            newtab-subtitle := Text {
+                x: (parent.width - self.width) / 2;
+                y: newtab-title.y + newtab-title.height + 2px;
+                width: min(560px, parent.width - 48px);
+                text: root.private-mode
+                    ? "Private mode: history, cookies, and cache stay in memory - wiped on close."
+                    : "Fast, low-RAM browsing with Shield ad-blocking and Prism download acceleration.";
+                color: Theme.text;
+                opacity: 0.78;
+                font-size: 13px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                height: 34px;
+            }
 
-                // Floating glassmorphic search bar
-                Rectangle {
-                    width: min(600px, parent.width - 48px);
-                    height: 52px;
-                    border-radius: 26px;
-                    background: #131522CC;
-                    border-width: 1.5px;
-                    border-color: nt-edit.has-focus ? Theme.border-focus : #343A54;
+            // Floating glassmorphic search card
+            nt-search := Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: newtab-subtitle.y + newtab-subtitle.height + 20px;
+                width: min(580px, parent.width - 48px);
+                height: 48px;
+                border-radius: 22px;
+                background: Theme.glass;
+                border-width: 1px;
+                border-color: nt-edit.has-focus ? Theme.focus-border : Theme.glass-border;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000088;
+                drop-shadow-offset-y: 8px;
 
-                    HorizontalLayout {
-                        padding-left: 18px;
-                        padding-right: 12px;
-                        spacing: 12px;
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 8px;
+                    spacing: 10px;
 
-                        Text {
-                            text: "🔍";
-                            font-size: 16px;
+                    PathIcon {
+                        d: "M7 12 A5 5 0 1 1 7 2 A5 5 0 0 1 7 12 Z M10.8 10.8 L14 14";
+                        tint: nt-edit.has-focus ? Theme.accent : #CBD5E1;
+                    }
+
+                    nt-edit := LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.newtab-query;
+                        placeholder-text: "Search the web or enter a URL";
+                        font-size: 14px;
+                        accepted(txt) => {
+                            root.address-submitted(txt);
+                            root.newtab-query = "";
                         }
+                    }
 
-                        nt-edit := LineEdit {
-                            horizontal-stretch: 1;
-                            text <=> root.newtab-query;
-                            placeholder-text: "Search the web or enter a URL…";
-                            font-size: 15px;
-                            accepted(txt) => {
-                                root.address-submitted(txt);
+                    IconButton {
+                        icon-path: "M3 8 L13 8 M9 4 L13 8 L9 12";
+                        active: true;
+                        clicked => {
+                            if (root.newtab-query != "") {
+                                root.address-submitted(root.newtab-query);
                                 root.newtab-query = "";
-                            }
-                        }
-
-                        IconButton {
-                            icon: "➤";
-                            width: 44px;
-                            active: true;
-                            y: (parent.height - self.height) / 2;
-                            clicked => {
-                                if (root.newtab-query != "") {
-                                    root.address-submitted(root.newtab-query);
-                                    root.newtab-query = "";
-                                }
                             }
                         }
                     }
                 }
+            }
 
-                // Quick bookmark tiles
-                if (root.bookmarks.length > 0) : HorizontalLayout {
-                    spacing: 12px;
-                    alignment: center;
-                    for bm in root.bookmarks : Rectangle {
-                        width: 120px;
-                        height: 110px;
-                        border-radius: 14px;
-                        background: #171A29CC;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 8px;
-                            Rectangle {
-                                width: 40px;
-                                height: 40px;
-                                border-radius: 10px;
-                                background: #24293E;
-                                Text {
-                                    text: "Z";
-                                    color: #FFFFFF;
-                                    font-size: 16px;
-                                    font-weight: 700;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            Text {
-                                text: bm.title;
-                                color: Theme.text;
-                                font-size: 12px;
-                                horizontal-alignment: center;
-                                overflow: elide;
-                                max-width: 100px;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.open-url(bm.url); }
+            // Quick-access glass bookmark tiles
+            if (root.bookmarks.length > 0) : HorizontalLayout {
+                x: (parent.width - self.width) / 2;
+                y: nt-search.y + nt-search.height + 20px;
+                width: min(580px, parent.width - 48px);
+                height: 92px;
+                spacing: 12px;
+                alignment: center;
+
+                for bm in root.bookmarks : Rectangle {
+                    width: 112px;
+                    height: 88px;
+                    border-radius: 14px;
+                    background: bm-ta.has-hover ? rgba(11, 16, 29, 0.94) : Theme.glass;
+                    border-width: 1px;
+                    border-color: bm-ta.has-hover ? Theme.glass-hover-border : Theme.glass-border;
+                    drop-shadow-blur: 24px;
+                    drop-shadow-color: #00000088;
+                    drop-shadow-offset-y: 6px;
+
+                    VerticalLayout {
+                        padding-top: 10px;
+                        padding-bottom: 8px;
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        alignment: center;
+                        spacing: 6px;
+
+                        Rectangle {
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 10px;
+                            background: rgba(244, 63, 94, 0.18);
+                            border-width: 1px;
+                            border-color: rgba(244, 63, 94, 0.45);
+
+                            PathIcon {
+                                x: 9px;
+                                y: 9px;
+                                icon-size: 16px;
+                                d: "M8 2 L13.5 5.5 L8 13 L2.5 5.5 Z";
+                                tint: #FDA4AF;
                             }
                         }
+
+                        Text {
+                            text: bm.title == "" ? bm.url : bm.title;
+                            color: Theme.text;
+                            font-size: 11px;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                            width: parent.width - 12px;
+                        }
+                    }
+
+                    bm-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-url(bm.url); }
                     }
                 }
             }
@@ -645,20 +928,24 @@ export component AppWindow inherits Window {
             width: 340px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            spacing: 16px;
+            spacing: 14px;
             alignment: center;
 
             Rectangle {
                 width: 64px;
                 height: 64px;
                 border-radius: 32px;
-                background: Theme.danger;
-                Text {
-                    text: "⚠";
-                    color: #FFFFFF;
-                    font-size: 32px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                background: rgba(229, 72, 77, 0.16);
+                border-width: 1px;
+                border-color: Theme.danger;
+
+                PathIcon {
+                    x: 16px;
+                    y: 16px;
+                    icon-size: 32px;
+                    sw: 1.8px;
+                    d: "M8 2 L14.5 13.5 L1.5 13.5 Z M8 6 L8 9.5 M8 11.5 L8 12";
+                    tint: #FF8A8F;
                 }
             }
 
@@ -669,16 +956,19 @@ export component AppWindow inherits Window {
                 font-weight: 700;
                 horizontal-alignment: center;
             }
+
             Text {
                 text: "The renderer process crashed. Click Reload to restore.";
                 color: Theme.text-dim;
                 font-size: 13px;
                 horizontal-alignment: center;
+                wrap: word-wrap;
             }
-            IconButton {
-                icon: "⟳";
+
+            PillButton {
+                width: 150px;
+                icon-path: "M13 8 A5 5 0 1 0 11 4 M11 1.5 L11 4.5 L8 4.5";
                 label: "Reload Tab";
-                width: 140px;
                 active: true;
                 clicked => { root.crash-reload(); }
             }
@@ -690,189 +980,209 @@ export component AppWindow inherits Window {
     }
 
     // -----------------------------------------------------------------------
-    // 5. Collapsible Right Sidebar
+    // 5. Slide-out Right Sidebar (270px)
     // -----------------------------------------------------------------------
-    if (root.sidebar-visible) : Rectangle {
-        x: parent.width - 280px;
+    sidebar := Rectangle {
+        x: root.sidebar-visible ? parent.width - 270px : parent.width;
         y: content-area.y;
-        width: 280px;
+        width: 270px;
         height: content-area.height;
-        background: Theme.surface;
+        background: Theme.glass;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: Theme.glass-border;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000088;
+        drop-shadow-offset-x: -6px;
+        clip: true;
+
+        animate x { duration: 180ms; easing: ease-out; }
 
         VerticalLayout {
             padding: 12px;
             spacing: 10px;
 
-            // Section pills
-            HorizontalLayout {
-                spacing: 6px;
-                IconButton {
-                    icon: "★";
-                    width: 64px;
-                    active: root.sidebar-tab == 0;
-                    clicked => { root.sidebar-tab = 0; }
-                }
-                IconButton {
-                    icon: "🕓";
-                    width: 64px;
-                    active: root.sidebar-tab == 1;
-                    clicked => { root.sidebar-tab = 1; }
-                }
-                IconButton {
-                    icon: "⭯";
-                    width: 64px;
-                    active: root.sidebar-tab == 2;
-                    clicked => { root.sidebar-tab = 2; }
-                }
-                IconButton {
-                    icon: "⚙";
-                    width: 64px;
-                    active: root.sidebar-tab == 3;
-                    clicked => { root.sidebar-tab = 3; }
-                }
+            Text {
+                text: "Zynix Panel";
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 700;
+                height: 24px;
+                vertical-alignment: center;
             }
 
-            // Bookmarks
+            // Icon + label tab rows
+            SidebarTab {
+                icon-path: "M8 1.5 L10 6 L14.5 6.4 L11 9.3 L12.2 14 L8 11.4 L3.8 14 L5 9.3 L1.5 6.4 L6 6 Z";
+                label: "Bookmarks";
+                active: root.sidebar-tab == 0;
+                clicked => { root.sidebar-tab = 0; }
+            }
+
+            SidebarTab {
+                icon-path: "M8 2 A6 6 0 1 0 8 14 A6 6 0 0 0 8 2 M8 5 L8 8 L10.5 9.5";
+                label: "History";
+                active: root.sidebar-tab == 1;
+                clicked => { root.sidebar-tab = 1; }
+            }
+
+            SidebarTab {
+                icon-path: "M8 2 L8 10 M4.5 7 L8 10.5 L11.5 7 M3 13.5 L13 13.5";
+                label: "Downloads";
+                active: root.sidebar-tab == 2;
+                clicked => { root.sidebar-tab = 2; }
+            }
+
+            SidebarTab {
+                icon-path: "M3 4 L13 4 M3 8 L13 8 M3 12 L13 12 M6 2.5 L6 5.5 M10 6.5 L10 9.5 M7 10.5 L7 13.5";
+                label: "Settings";
+                active: root.sidebar-tab == 3;
+                clicked => { root.sidebar-tab = 3; }
+            }
+
+            Rectangle { height: 1px; background: Theme.border; }
+
+            // ---- Bookmarks ----
             if (root.sidebar-tab == 0) : VerticalLayout {
                 spacing: 8px;
-                Rectangle {
-                    height: 36px;
-                    border-radius: 8px;
-                    background: Theme.surface-alt;
-                    HorizontalLayout {
-                        padding-left: 10px;
-                        Text {
-                            text: "Import Bookmarks (HTML)";
-                            color: Theme.text;
-                            font-size: 12px;
-                            vertical-alignment: center;
-                        }
-                        TouchArea {
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            clicked => { root.import-bookmarks(); }
-                        }
-                    }
+
+                PillButton {
+                    icon-path: "M8 2 L8 10 M4.5 7 L8 10.5 L11.5 7 M3 13.5 L13 13.5";
+                    label: "Import Bookmarks (HTML)";
+                    clicked => { root.import-bookmarks(); }
                 }
+
+                if (root.bookmarks.length == 0) : Text {
+                    text: "No bookmarks yet.";
+                    color: Theme.text-dim;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                }
+
                 ScrollView {
                     VerticalLayout {
                         spacing: 6px;
-                        for bm in root.bookmarks : Rectangle {
-                            height: 40px;
-                            border-radius: 8px;
-                            background: Theme.surface-alt;
-                            HorizontalLayout {
-                                padding-left: 10px;
-                                spacing: 10px;
-                                Text {
-                                    text: bm.title;
-                                    color: Theme.text;
-                                    font-size: 13px;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                    horizontal-stretch: 1;
-                                }
-                            }
-                            TouchArea {
-                                width: parent.width;
-                                height: parent.height;
-                                mouse-cursor: pointer;
-                                clicked => { root.open-url(bm.url); }
-                            }
+
+                        for bm in root.bookmarks : SidebarCard {
+                            icon-path: "M4 2 L12 2 L12 14 L8 11 L4 14 Z";
+                            title: bm.title;
+                            subtitle: bm.url;
+                            clicked => { root.open-url(bm.url); }
                         }
                     }
                 }
             }
 
-            // History
-            if (root.sidebar-tab == 1) : ScrollView {
-                VerticalLayout {
-                    spacing: 6px;
-                    for h in root.history : Rectangle {
-                        height: 40px;
-                        border-radius: 8px;
-                        background: Theme.surface-alt;
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            spacing: 10px;
-                            Text {
-                                text: h.title == "" ? h.url : h.title;
-                                color: Theme.text;
-                                font-size: 13px;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                horizontal-stretch: 1;
-                            }
-                        }
-                        TouchArea {
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
+            // ---- History ----
+            if (root.sidebar-tab == 1) : VerticalLayout {
+                spacing: 8px;
+
+                if (root.history.length == 0) : Text {
+                    text: "No history yet.";
+                    color: Theme.text-dim;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                }
+
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+
+                        for h in root.history : SidebarCard {
+                            icon-path: "M8 2 A6 6 0 1 0 8 14 A6 6 0 0 0 8 2 M8 5 L8 8 L10.5 9.5";
+                            title: h.title;
+                            subtitle: h.url;
                             clicked => { root.open-url(h.url); }
                         }
                     }
                 }
             }
 
-            // Downloads
-            if (root.sidebar-tab == 2) : ScrollView {
-                VerticalLayout {
-                    spacing: 6px;
-                    for dl in root.downloads : Rectangle {
-                        height: 52px;
-                        border-radius: 8px;
-                        background: Theme.surface-alt;
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            spacing: 10px;
-                            VerticalLayout {
-                                Text {
-                                    text: dl.name;
-                                    color: Theme.text;
-                                    font-size: 13px;
-                                    overflow: elide;
-                                    horizontal-stretch: 1;
-                                }
-                                Text {
-                                    text: dl.status;
-                                    color: Theme.text-dim;
-                                    font-size: 11px;
-                                }
-                            }
-                        }
-                        TouchArea {
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
+            // ---- Downloads ----
+            if (root.sidebar-tab == 2) : VerticalLayout {
+                spacing: 8px;
+
+                if (root.downloads.length == 0) : Text {
+                    text: "No downloads yet.";
+                    color: Theme.text-dim;
+                    font-size: 12px;
+                    horizontal-alignment: center;
+                }
+
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+
+                        for dl in root.downloads : SidebarCard {
+                            icon-path: "M8 2 L8 10 M4.5 7 L8 10.5 L11.5 7 M3 13.5 L13 13.5";
+                            title: dl.name;
+                            subtitle: dl.status;
                         }
                     }
                 }
             }
 
-            // Settings
+            // ---- Settings ----
             if (root.sidebar-tab == 3) : VerticalLayout {
                 spacing: 10px;
-                IconButton {
-                    icon: "🌙";
-                    width: 260px;
+
+                PillButton {
+                    icon-path: Theme.dark
+                        ? "M12.5 10 A5 5 0 1 1 6 3.5 A4 4 0 0 0 12.5 10 Z"
+                        : "M8 5 A3 3 0 1 0 8 11 A3 3 0 0 0 8 5 M8 1 L8 2.5 M8 13.5 L8 15 M1 8 L2.5 8 M13.5 8 L15 8 M3 3 L4.1 4.1 M11.9 11.9 L13 13 M13 3 L11.9 4.1 M4.1 11.9 L3 13";
+                    label: Theme.dark ? "Appearance: Dark" : "Appearance: Light";
                     clicked => { root.toggle-theme(); }
                 }
-                IconButton {
-                    icon: "🗑";
-                    width: 260px;
-                    active: true;
+
+                Text {
+                    text: "Accent color";
+                    color: Theme.text-dim;
+                    font-size: 11px;
+                    height: 16px;
+                }
+
+                HorizontalLayout {
+                    height: 30px;
+                    spacing: 10px;
+
+                    for sw in [{ c: #F43F5E }, { c: #38BDF8 }, { c: #8B5CF6 }, { c: #10B981 }] : Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 14px;
+                        background: sw.c;
+                        border-width: 2px;
+                        border-color: Theme.accent == sw.c ? #FFFFFF : #00000000;
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Theme.accent = sw.c; }
+                        }
+                    }
+                }
+
+                PillButton {
+                    icon-path: "M2.5 3.5 L13.5 3.5 L13.5 12.5 L2.5 12.5 Z M6.5 3.5 L6.5 12.5";
+                    label: root.compact ? "Compact toolbar: On" : "Compact toolbar: Off";
+                    active: root.compact;
+                    clicked => { root.compact = !root.compact; }
+                }
+
+                PillButton {
+                    icon-path: "M2.5 3.5 L13.5 3.5 L13.5 12.5 L2.5 12.5 Z M6.5 3.5 L6.5 12.5";
+                    label: root.vertical-tabs ? "Vertical tabs: On" : "Vertical tabs: Off";
+                    active: root.vertical-tabs;
+                    clicked => {
+                        root.vertical-tabs = !root.vertical-tabs;
+                        root.toggle-vertical-tabs();
+                    }
+                }
+
+                PillButton {
+                    icon-path: "M3 4.5 L13 4.5 M6 4.5 L6 2.5 L10 2.5 L10 4.5 M4.5 4.5 L5.2 13.5 L10.8 13.5 L11.5 4.5 M7 7 L7 11 M9 7 L9 11";
+                    label: "Clear browsing data";
+                    danger: true;
                     clicked => { root.clear-all-data(); }
                 }
             }
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Starfield background — 60 stars with deterministic positions
-// The twinkle animation only runs when page-kind == 1 && !reduce-motion
-// (bound via `visible` on each star element).
-// ---------------------------------------------------------------------------
