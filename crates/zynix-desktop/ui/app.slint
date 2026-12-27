@@ -1,418 +1,593 @@
-// ---------------------------------------------------------------------------
-// Theme global (host pushes dark/accent; derived colors follow)
-// ---------------------------------------------------------------------------
+import { LineEdit, ScrollView } from "std-widgets.slint";
+
 export global Theme {
     in-out property <bool> dark: true;
     in-out property <color> accent: #8B5CF6;
-    out property <color> bg: { dark ? #0F1018 : #F7F7FC };
-    out property <color> surface: { dark ? #171A26 : #FFFFFF };
-    out property <color> surface-alt: { dark ? #1E2233 : #ECEEF6 };
-    out property <color> surface-hover: { dark ? #282D42 : #E2E6F0 };
-    out property <color> border: { dark ? #333950 : #D3D8E4 };
-    out property <color> text: { dark ? #EAEBF6 : #15161D };
-    out property <color> text-dim: { dark ? #9AA1B8 : #5B6178 };
+    in-out property <bool> private-mode: false;
+    out property <color> bg: { private-mode ? #0E0B1A : (dark ? #0A0B10 : #F5F6FA) };
+    out property <color> surface: { private-mode ? #161129 : (dark ? #12141E : #FFFFFF) };
+    out property <color> surface-alt: { private-mode ? #20193B : (dark ? #1A1E2E : #EAECEF) };
+    out property <color> surface-hover: { private-mode ? #2B224E : (dark ? #24293E : #DFE3EB) };
+    out property <color> border: { private-mode ? #433575 : (dark ? #2C3248 : #CFD5E2) };
+    out property <color> text: { dark ? #F1F2F8 : #14151C };
+    out property <color> text-dim: { dark ? #949BB2 : #5A6075 };
     out property <color> danger: #E5484D;
-    out property <color> warning: #F2A93B;
     out property <color> success: #30A46C;
 }
 
-// ---------------------------------------------------------------------------
-// UI models
-// ---------------------------------------------------------------------------
-struct TabItem {
+export struct TabItem {
     id: string,
     title: string,
+    url: string,
     loading: bool,
     crashed: bool,
     suspended: bool,
     is_private: bool,
-    playing_audio: bool,
 }
-struct Suggestion {
-    url: string,
-    title: string,
-    detail: string,
-}
-struct BookmarkItem {
+
+export struct BookmarkItem {
     id: string,
     title: string,
     url: string,
 }
-struct HistoryItem {
+
+export struct HistoryItem {
     id: string,
     title: string,
     url: string,
     when: string,
 }
-struct DownloadItem {
+
+export struct DownloadItem {
     id: string,
     name: string,
     status: string,
     progress: float,
     detail: string,
-    can_pause: bool,
-    can_resume: bool,
-    can_cancel: bool,
-    can_open: bool,
-    is_private: bool,
-    fallback: bool,
-}
-struct TopSiteItem {
-    title: string,
-    host: string,
-    url: string,
-}
-struct FilterItem {
-    id: string,
-    name: string,
-    url: string,
-    enabled: bool,
-    custom: bool,
-    status: string,
-    updated: string,
-    error: string,
-    rules: string,
-}
-struct StarItem {
-    x: float,
-    y: float,
-    size: float,
-    speed: float,
-    alpha: float,
 }
 
-// ---------------------------------------------------------------------------
-// Helper components
-// ---------------------------------------------------------------------------
-component FlatButton inherits Rectangle {
+component IconButton inherits Rectangle {
     in property <string> label;
-    in property <bool> primary: false;
     in property <bool> active: false;
     in property <bool> enabled: true;
     in property <bool> compact: false;
     callback clicked;
-    height: compact ? 26px : 32px;
-    min-width: compact ? 32px : 48px;
-    border-radius: 6px;
-    background: enabled ? (primary ? Theme.accent : (active ? Theme.accent : Theme.surface-alt)) : Theme.surface-alt;
+
+    width: compact ? 28px : 32px;
+    height: compact ? 28px : 32px;
+    border-radius: 7px;
+    background: !enabled ? transparent : (active ? Theme.accent : (ta.has-hover ? Theme.surface-hover : Theme.surface-alt));
     border-width: 1px;
-    border-color: (enabled && (primary || active)) ? Theme.accent : Theme.border;
-    opacity: enabled ? 1.0 : 0.5;
+    border-color: active ? Theme.accent : Theme.border;
+    opacity: enabled ? 1.0 : 0.45;
+
     Text {
         text: root.label;
-        color: (root.primary || root.active) ? #FFFFFF : Theme.text;
-        font-size: compact ? 12px : 13px;
+        color: active ? #FFFFFF : Theme.text;
+        font-size: 13px;
+        font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    TouchArea {
+
+    ta := TouchArea {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
-        clicked => { if (root.enabled) { root.clicked(); } }
+        clicked => { root.clicked(); }
     }
 }
 
-component Check inherits Rectangle {
-    in property <bool> checked: false;
-    in property <string> label;
-    in property <bool> enabled: true;
-    callback toggled;
-    height: 24px;
-    width: 20px;
-    min-height: 24px;
-    min-width: 20px;
+component TabChip inherits Rectangle {
+    in property <TabItem> item;
+    in property <bool> active: false;
+    callback select();
+    callback close();
+
+    min-width: 130px;
+    max-width: 210px;
+    height: 32px;
+    border-radius: 8px;
+    background: active ? Theme.surface-hover : (chip-ta.has-hover ? Theme.surface-alt : Theme.surface);
     border-width: 1px;
-    border-color: (root.checked) ? Theme.accent : Theme.border;
-    background: root.checked ? Theme.accent : Theme.surface-alt;
-    Text {
-        text: root.label;
-        color: Theme.text;
-        font-size: 12px;
-        horizontal-alignment: start;
-        vertical-alignment: center;
-        clip: true;
-        x: 28px;
-    }
-    TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { if (root.enabled) { root.toggled(); } }
-    }
-}
+    border-color: active ? Theme.accent : Theme.border;
 
-component TabView inherits Rectangle {
-    in property <int> index;
-    in property <string> id;
-    in property <string> title;
-    in property <bool> loading;
-    in property <bool> crashed;
-    in property <bool> active;
-    in property <bool> is_private;
-    in property <bool> enabled: true;
-    in property <bool> vertical: false;
-    callback clicked;
-    callback closed;
-    callback context(string, length, length);
-    callback tab-drag-start(int);
-    callback tab-drag-drop(int, length);
-    height: 34px;
-    border-radius: 6px;
-    background: root.active ? Theme.surface-hover : Theme.surface;
-    Text {
-        text: root.loading ? "..." : root.title;
-        color: root.active ? Theme.text : Theme.text-dim;
-        font-size: 12px;
-        horizontal-alignment: start;
-        vertical-alignment: center;
-        max-width: 120px;
+    chip-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.select(); }
     }
-    TouchArea {
-        width: parent.width;
-        height: parent.height;
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { if (root.enabled) { root.clicked(); } }
-        pointer-event(ev) => {
-            if (!root.enabled) { return; }
-            if (ev.kind == PointerEventKind.down) {
-                if (ev.button == PointerEventButton.left) { root.tab-drag-start(root.index); }
-            } else if (ev.kind == PointerEventKind.up) {
-                if (ev.button == PointerEventButton.left) {
-                    root.tab-drag-drop(root.index, root.vertical ? self.mouse-y : self.mouse-x);
-                }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 6px;
+
+        Text {
+            text: item.loading ? "Loading..." : (item.title == "" ? "New Tab" : item.title);
+            color: active ? Theme.text : Theme.text-dim;
+            font-size: 12px;
+            font-weight: active ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            background: close-ta.has-hover ? Theme.danger : transparent;
+
+            Text {
+                text: "x";
+                color: close-ta.has-hover ? #FFFFFF : Theme.text-dim;
+                font-size: 11px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            close-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.close(); }
             }
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// AppWindow
-// ---------------------------------------------------------------------------
 export component AppWindow inherits Window {
     title: root.window-caption;
     icon: @image-url("assets/icon.png");
-    min-width: 700px;
-    min-height: 460px;
-    in-out property <bool> private-mode;
-    in-out property <string> window-caption;
-    in-out property <bool> compact;
-    in-out property <bool> vertical-tabs;
-    in-out property <bool> sidebar-visible;
-    in-out property <bool> sidebar-bookmarks;
-    in-out property <bool> sidebar-history;
-    in-out property <bool> sidebar-downloads;
-    in-out property <bool> sidebar-settings;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    min-width: 740px;
+    min-height: 480px;
+    background: Theme.bg;
+
+
+    in-out property <bool> private-mode: false;
+    in-out property <string> window-caption: "Zynix Browser";
+    in-out property <bool> compact: false;
+    in-out property <bool> vertical-tabs: false;
+    in-out property <bool> sidebar-visible: false;
+    in-out property <int> sidebar-tab: 0; // 0=Bookmarks, 1=History, 2=Downloads, 3=Settings
+
     in-out property <[TabItem]> tabs;
-    in property <string> active-tab;
+    in-out property <string> active-tab;
     in-out property <string> url-text;
-    in-out property <bool> addr-focused;
-    in property <bool> can-back;
-    in property <bool> can-forward;
-    in property <bool> loading;
-    in property <int> security;
-    in property <bool> shield-excepted;
-    in property <bool> shield-available;
-    in property <int> page-kind;
-    in property <[Suggestion]> suggestions;
-    in property <bool> show-suggestions;
-    in property <[BookmarkItem]> bookmarks;
-    in property <[HistoryItem]> history;
-    in property <[DownloadItem]> downloads;
-    in property <[TopSiteItem]> top-sites;
-    in property <[FilterItem]> filters;
-    in-out property <int> star-tick;
-    in property <bool> show-top-visited;
-    in property <bool> import-banner-visible;
-    in property <string> import-banner-text;
-    in property <string> banner-text;
-    in property <int> banner-kind;
-    in property <string> toast-text;
-    in property <bool> toast-visible;
-    // dialog state
-    in-out property <bool> dl-visible;
-    in-out property <string> dl-file-name;
-    in-out property <string> dl-size-text;
-    in-out property <string> dl-folder;
-    in-out property <bool> dl-private;
-    in-out property <bool> clear-visible;
-    in-out property <int> clear-range;
-    in-out property <bool> clear-history;
-    in-out property <bool> clear-cookies;
-    in-out property <bool> clear-cache;
-    in-out property <bool> clear-downloads;
-    in-out property <bool> ctx-visible;
-    in-out property <length> ctx-x;
-    in-out property <length> ctx-y;
-    in-out property <string> ctx-tab-title;
-    // settings inputs
-    in-out property <string> pref-theme;
-    in-out property <string> pref-accent;
-    in-out property <string> pref-accent-input;
-    in-out property <string> pref-search-template;
-    in-out property <string> pref-search-input;
-    in-out property <string> pref-custom-filter;
-    in-out property <bool> pref-suspension-enabled;
-    in-out property <int> pref-suspension-minutes;
-    // callbacks to host
-    callback styl-key(string, bool, bool, bool);
+    in-out property <string> newtab-query;
+    in-out property <bool> can-back: false;
+    in-out property <bool> can-forward: false;
+    in-out property <bool> loading: false;
+    in-out property <bool> shield-enabled: true;
+    in-out property <int> blocked-count: 0;
+    in-out property <int> page-kind: 1; // 1 = zynix://newtab, 0 = web page, 2 = crashed
+    in-out property <string> banner-text: "";
+    in-out property <bool> reduce-motion: false;
+
+    in-out property <[BookmarkItem]> bookmarks;
+    in-out property <[HistoryItem]> history;
+    in-out property <[DownloadItem]> downloads;
+
+    // Exported content bounds for WebView2 placement
+    out property <length> content-x: content-area.x;
+    out property <length> content-y: content-area.y;
+    out property <length> content-w: content-area.width;
+    out property <length> content-h: content-area.height;
+
+    // Callbacks to Rust host
     callback nav-back();
     callback nav-forward();
     callback reload-stop();
-    callback address-edited(string);
     callback address-submitted(string);
-    callback suggestion-clicked(int);
+    callback new-tab();
+    callback new-private-window();
     callback tab-clicked(string);
     callback tab-closed(string);
-    callback tab-duplicated(string);
-    callback tab-context(string, length, length);
-    callback ctx-duplicate();
-    callback ctx-close();
-    callback ctx-dismiss();
-    callback tab-drag-drop(int, length);
-    callback newtab-search(string);
-    callback open-url(string);
-    callback open-bookmark(string);
-    callback delete-bookmark(string);
-    callback open-history(string);
-    callback delete-history(string);
-    callback clear-history-now();
-    callback download-pause(string);
-    callback download-resume(string);
-    callback download-cancel(string);
-    callback download-open-folder(string);
     callback shield-toggle();
     callback sidebar-toggle();
-    callback open-internal(string);
+    callback open-url(string);
     callback import-bookmarks();
-    callback dismiss-import-banner();
+    callback clear-all-data();
+    callback toggle-theme();
+    callback toggle-vertical-tabs();
     callback banner-dismiss();
-    callback permission-allow();
-    callback permission-deny();
-    callback toast-dismiss();
-    callback dl-change-folder();
-    callback dl-confirm();
-    callback dl-cancel();
-    callback clear-range-set(int);
-    callback clear-toggle(string);
-    callback clear-confirm();
-    callback clear-cancel();
-    callback set-theme(string);
-    callback set-accent(string);
-    callback set-compact(bool);
-    callback set-vertical(bool);
-    callback set-sidebar-visible(bool);
-    callback set-sidebar-section(string, bool);
-    callback set-startup(string);
-    callback set-search-template();
-    callback set-show-top-visited(bool);
-    callback set-animation(string);
-    callback set-folder-change();
-    callback set-folder-reset();
-    callback toggle-filter(string, bool);
-    callback update-filters();
-    callback cancel-filters();
-    callback add-custom-filter();
-    callback remove-filter(string);
-    callback set-filter-interval(string);
-    callback set-suspension-enabled(bool);
-    callback set-suspension-minutes(int);
-    callback set-clear-on-exit(bool);
-    callback set-hide-https(bool);
-    callback open-default-apps();
     callback crash-reload();
+
     // -----------------------------------------------------------------------
-    // Chrome layout
+    // 1. Top Tab Strip
     // -----------------------------------------------------------------------
-    // Horizontal tab strip (shown when vertical-tabs is off)
-    tab-strip-h := HorizontalLayout {
-        x: 0px; y: 0px; width: root.vertical-tabs ? 0px : parent.width; height: root.vertical-tabs ? 0px : 44px;
-        visible: !root.vertical-tabs;
-        spacing: 4px; padding: 4px;
-        for tab[idx] in root.tabs : TabView {
-            index: idx;
-            id: tab.id;
-            title: tab.title;
-            loading: tab.loading;
-            crashed: tab.crashed;
-            active: root.active-tab == tab.id;
-            is_private: tab.is_private;
-            enabled: !tab.crashed && !tab.suspended;
-            clicked => { root.tab-clicked(tab.id); }
-        }
-        FlatButton { label: "+ New Tab"; clicked => { root.open-url("zynix://newtab"); } }
-    }
-    // Vertical tab strip (shown when vertical-tabs is on)
-    tab-strip-v := VerticalLayout {
-        x: 0px; y: 0px; width: root.vertical-tabs ? 224px : 0px; height: root.vertical-tabs ? parent.height : 0px;
-        visible: root.vertical-tabs;
-        spacing: 4px; padding: 6px;
-        for tab[idx] in root.tabs : TabView {
-            index: idx;
-            id: tab.id;
-            title: tab.title;
-            loading: tab.loading;
-            crashed: tab.crashed;
-            active: root.active-tab == tab.id;
-            is_private: tab.is_private;
-            enabled: !tab.crashed && !tab.suspended;
-            vertical: true;
-            clicked => { root.tab-clicked(tab.id); }
-        }
-        FlatButton { label: "+ New Tab"; height: compact ? 24px : 28px; clicked => { root.open-url("zynix://newtab"); } }
-    }
-    toolbar := HorizontalLayout {
-        x: root.vertical-tabs ? 224px : 0px;
-        y: root.vertical-tabs ? 0px : 44px;
-        width: root.vertical-tabs ? parent.width - 224px : parent.width;
-        height: root.compact ? 32px : 44px;
-        spacing: 4px; padding: 4px;
-        FlatButton {
-            label: "\u{2190}";
-            compact: root.compact;
-            clicked => { root.nav-back(); }
-        }
-        FlatButton {
-            label: "\u{2192}";
-            compact: root.compact;
-            clicked => { root.nav-forward(); }
-        }
-        FlatButton {
-            label: root.loading ? "\u{25CB}" : "\u{21BB}";
-            compact: root.compact;
-            clicked => { root.reload-stop(); }
-        }
-        addr-input := TextInput {
-            text <=> root.url-text;
-            width: parent.width - 180px;
-            font-size: root.compact ? 12px : 14px;
-        }
-        FlatButton {
-            label: "S";
-            compact: root.compact;
-            active: root.shield-excepted;
-            clicked => { root.shield-toggle(); }
-            enabled: root.shield-available;
-        }
-        FlatButton {
-            label: "\u{2630}";
-            compact: root.compact;
-            clicked => { root.sidebar-toggle(); }
-        }
-        FlatButton {
-            label: "\u{1F4E5}";
-            compact: root.compact;
-            clicked => { }
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 42px;
+        background: Theme.bg;
+
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            spacing: 6px;
+
+            if (root.private-mode) : Rectangle {
+                width: 68px;
+                height: 32px;
+                border-radius: 8px;
+                background: #6D28D9;
+                Text {
+                    text: "PRIVATE";
+                    color: #FFFFFF;
+                    font-size: 11px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            for tab in root.tabs : TabChip {
+                item: tab;
+                active: root.active-tab == tab.id;
+                select => { root.tab-clicked(tab.id); }
+                close => { root.tab-closed(tab.id); }
+            }
+
+            IconButton {
+                label: "+";
+                clicked => { root.new-tab(); }
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            IconButton {
+                label: "Incog";
+                width: 52px;
+                active: root.private-mode;
+                clicked => { root.new-private-window(); }
+            }
         }
     }
-    // Region where the platform web view is placed (bounds exported to the host).
+
+    // -----------------------------------------------------------------------
+    // 2. Navigation Toolbar + Address Bar
+    // -----------------------------------------------------------------------
+    Rectangle {
+        x: 0px;
+        y: 42px;
+        width: parent.width;
+        height: 46px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 6px;
+
+            IconButton {
+                label: "<";
+                enabled: root.can-back;
+                clicked => { root.nav-back(); }
+            }
+            IconButton {
+                label: ">";
+                enabled: root.can-forward;
+                clicked => { root.nav-forward(); }
+            }
+            IconButton {
+                label: root.loading ? "X" : "R";
+                clicked => { root.reload-stop(); }
+            }
+            IconButton {
+                label: "Home";
+                width: 48px;
+                clicked => { root.open-url("zynix://newtab"); }
+            }
+
+            // Styled Address / Search Bar
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 34px;
+                border-radius: 9px;
+                background: Theme.surface-alt;
+                border-width: 1.5px;
+                border-color: addr-edit.has-focus ? Theme.accent : Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+
+                    addr-edit := LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.url-text;
+                        placeholder-text: "Search with DuckDuckGo or enter website URL...";
+                        font-size: 13px;
+                        accepted(txt) => { root.address-submitted(txt); }
+                    }
+                }
+            }
+
+            // Shield Button (Ad/Tracker Blocker)
+            IconButton {
+                label: root.shield-enabled ? ("Shield " + root.blocked-count) : "Shield Off";
+                width: 78px;
+                active: root.shield-enabled;
+                clicked => { root.shield-toggle(); }
+            }
+
+            // Sidebar Toggle
+            IconButton {
+                label: "Menu";
+                width: 52px;
+                active: root.sidebar-visible;
+                clicked => { root.sidebar-toggle(); }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Optional Error / Info Banner
+    // -----------------------------------------------------------------------
+    if (root.banner-text != "") : Rectangle {
+        x: 0px;
+        y: 88px;
+        width: parent.width;
+        height: 32px;
+        background: #3B1D2A;
+        border-width: 1px;
+        border-color: Theme.danger;
+
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            Text {
+                text: root.banner-text;
+                color: #FFD6DC;
+                font-size: 12px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                label: "x";
+                compact: true;
+                clicked => { root.banner-dismiss(); }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Main Content Area (Slint New Tab View OR WebView2 Host Region)
+    // -----------------------------------------------------------------------
     content-area := Rectangle {
-        x: root.vertical-tabs ? 224px : 0px;
-        y: root.vertical-tabs ? 44px : 88px;
-        width: root.vertical-tabs ? parent.width - 224px : parent.width;
-        height: root.vertical-tabs ? parent.height - 44px : parent.height - 88px;
-        out property <length> cx: self.x;
-        out property <length> cy: self.y;
-        out property <length> cw: self.width;
-        out property <length> ch: self.height;
+        x: 0px;
+        y: root.banner-text != "" ? 120px : 88px;
+        width: root.sidebar-visible ? parent.width - 280px : parent.width;
+        height: parent.height - self.y;
+        background: #050509;
+        clip: true;
+
+        // Native Dark-Galaxy New Tab Page (zero network, zero WebView2 RAM)
+        if (root.page-kind == 1) : Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: root.private-mode
+                ? @radial-gradient(circle, #1E133D 0%, #090712 60%, #040308 100%)
+                : @radial-gradient(circle, #150D2B 0%, #07070D 58%, #030306 100%);
+
+            // Glowing Black-Hole Accretion Ring
+            Rectangle {
+                width: 420px;
+                height: 420px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2 - 40px;
+                border-radius: 210px;
+                background: @radial-gradient(circle, #8B5CF630 0%, #5B21B614 48%, transparent 72%);
+                opacity: root.reduce-motion ? 0.85 : (0.7 + 0.3 * sin(360deg * animation-tick() / 7000ms));
+            }
+
+            // Event Horizon Void Core
+            Rectangle {
+                width: 150px;
+                height: 150px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2 - 40px;
+                border-radius: 75px;
+                background: #020204;
+                border-width: 1.5px;
+                border-color: #A78BFA50;
+            }
+
+            // Centered Zynix Search Card
+            VerticalLayout {
+                width: min(560px, parent.width - 48px);
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2 - 20px;
+                spacing: 18px;
+
+                Text {
+                    text: root.private-mode ? "Zynix Private" : "Zynix";
+                    color: #FFFFFF;
+                    font-size: 34px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: root.private-mode
+                        ? "Private mode: history, cookies, and cache are isolated in memory and wiped on close."
+                        : "Fast, low-RAM browsing with built-in Shield & Prism download acceleration.";
+                    color: Theme.text-dim;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Rectangle {
+                    height: 46px;
+                    border-radius: 14px;
+                    background: #131522CC;
+                    border-width: 1.5px;
+                    border-color: nt-edit.has-focus ? Theme.accent : #343A54;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 8px;
+                        spacing: 8px;
+
+                        nt-edit := LineEdit {
+                            horizontal-stretch: 1;
+                            text <=> root.newtab-query;
+                            placeholder-text: "Search the web or enter URL...";
+                            font-size: 14px;
+                            accepted(txt) => {
+                                root.address-submitted(txt);
+                                root.newtab-query = "";
+                            }
+                        }
+
+                        IconButton {
+                            label: "Go";
+                            width: 44px;
+                            active: true;
+                            y: (parent.height - self.height) / 2;
+                            clicked => {
+                                if (root.newtab-query != "") {
+                                    root.address-submitted(root.newtab-query);
+                                    root.newtab-query = "";
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Quick Bookmarks Strip
+                if (root.bookmarks.length > 0) : HorizontalLayout {
+                    spacing: 8px;
+                    alignment: center;
+                    for bm in root.bookmarks : Rectangle {
+                        width: 110px;
+                        height: 36px;
+                        border-radius: 8px;
+                        background: #171A29CC;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        Text {
+                            text: bm.title;
+                            color: Theme.text;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.open-url(bm.url); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Crashed Tab Overlay
+        if (root.page-kind == 2) : VerticalLayout {
+            width: 340px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            spacing: 12px;
+            Text {
+                text: "Tab crashed";
+                color: Theme.text;
+                font-size: 20px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            IconButton {
+                label: "Reload Tab";
+                width: 120px;
+                active: true;
+                x: (parent.width - self.width) / 2;
+                clicked => { root.crash-reload(); }
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Collapsible Right Sidebar (Bookmarks / History / Downloads / Settings)
+    // -----------------------------------------------------------------------
+    if (root.sidebar-visible) : Rectangle {
+        x: parent.width - 280px;
+        y: content-area.y;
+        width: 280px;
+        height: content-area.height;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 4px;
+                IconButton { label: "Marks"; width: 60px; active: root.sidebar-tab == 0; clicked => { root.sidebar-tab = 0; } }
+                IconButton { label: "Hist"; width: 54px; active: root.sidebar-tab == 1; clicked => { root.sidebar-tab = 1; } }
+                IconButton { label: "DLs"; width: 50px; active: root.sidebar-tab == 2; clicked => { root.sidebar-tab = 2; } }
+                IconButton { label: "Opts"; width: 54px; active: root.sidebar-tab == 3; clicked => { root.sidebar-tab = 3; } }
+            }
+
+            if (root.sidebar-tab == 0) : VerticalLayout {
+                spacing: 8px;
+                IconButton { label: "Import HTML Bookmarks"; width: 256px; active: true; clicked => { root.import-bookmarks(); } }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 6px;
+                        for bm in root.bookmarks : Rectangle {
+                            height: 36px;
+                            border-radius: 6px;
+                            background: Theme.surface-alt;
+                            Text { x: 8px; text: bm.title; color: Theme.text; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                            TouchArea { mouse-cursor: pointer; clicked => { root.open-url(bm.url); } }
+                        }
+                    }
+                }
+            }
+
+            if (root.sidebar-tab == 1) : ScrollView {
+                VerticalLayout {
+                    spacing: 6px;
+                    for h in root.history : Rectangle {
+                        height: 36px;
+                        border-radius: 6px;
+                        background: Theme.surface-alt;
+                        Text { x: 8px; text: h.title == "" ? h.url : h.title; color: Theme.text; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                        TouchArea { mouse-cursor: pointer; clicked => { root.open-url(h.url); } }
+                    }
+                }
+            }
+
+            if (root.sidebar-tab == 2) : ScrollView {
+                VerticalLayout {
+                    spacing: 6px;
+                    for dl in root.downloads : Rectangle {
+                        height: 44px;
+                        border-radius: 6px;
+                        background: Theme.surface-alt;
+                        Text { x: 8px; y: 4px; text: dl.name; color: Theme.text; font-size: 12px; }
+                        Text { x: 8px; y: 22px; text: dl.status; color: Theme.text-dim; font-size: 11px; }
+                    }
+                }
+            }
+
+            if (root.sidebar-tab == 3) : VerticalLayout {
+                spacing: 8px;
+                IconButton { label: "Toggle Dark / Light Theme"; width: 256px; clicked => { root.toggle-theme(); } }
+                IconButton { label: "Clear Browsing Data"; width: 256px; active: true; clicked => { root.clear-all-data(); } }
+            }
+        }
     }
 }
