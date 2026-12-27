@@ -1,0 +1,76 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/zynix-core",
+    "crates/zynix-desktop",
+    "crates/zynix-android",
+]
+default-members = ["crates/zynix-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+authors = ["Zynix Browser contributors"]
+repository = "https://github.com/AdityaBagul-19/zynix-browser"
+homepage = "https://github.com/AdityaBagul-19/zynix-browser"
+
+[workspace.dependencies]
+# Shared async/runtime stack (aligned with Prism's workspace to avoid duplicate builds).
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs", "io-util"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+async-trait = "0.1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2", "charset"] }
+url = { version = "2.5", features = ["serde"] }
+percent-encoding = "2.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+regex = "1"
+# Must match prism-core's rusqlite (0.40 / libsqlite3-sys 0.38): only one crate may link sqlite3.
+rusqlite = { version = "0.40", features = ["bundled"] }
+adblock = { version = "0.14", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling", "css-validation"] }
+tempfile = "3"
+dirs = "7"
+
+# Prism (upstream FortoGraphy/prism-download-manager) is consumed through pinned Git revisions.
+# Reviewed revision: main @ 2026-12-24 (workspace version 1.4.4).
+# For development alongside a local Prism checkout, see the commented [patch] block at the
+# bottom of this file and BUILD.md ("Local Prism development").
+prism-engine = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec124a7446867b5a786fd44fc3786b10431ce" }
+prism-core = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec124a7446867b5a786fd44fc3786b10431ce" }
+prism-video = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec124a7446867b5a786fd44fc3786b10431ce" }
+prism-torrent = { git = "https://github.com/FortoGraphy/prism-download-manager", rev = "849ec124a7446867b5a786fd44fc3786b10431ce" }
+
+# zynix-core is platform-neutral; Android bindings live in zynix-android, Slint/WebView2 in zynix-desktop.
+zynix-core = { path = "crates/zynix-core" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+opt-level = 3
+panic = "unwind"
+
+[profile.dev]
+opt-level = 0
+debug = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# ---------------------------------------------------------------------------
+# Local Prism development (uncomment when ../../prism-download-manager exists)
+# ---------------------------------------------------------------------------
+# [patch."https://github.com/FortoGraphy/prism-download-manager"]
+# prism-engine = { path = "../prism-download-manager/crates/prism-engine" }
+# prism-core = { path = "../prism-download-manager/crates/prism-core" }
+# prism-video = { path = "../prism-download-manager/crates/prism-video" }
+# prism-torrent = { path = "../prism-download-manager/crates/prism-torrent" }

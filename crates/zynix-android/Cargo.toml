@@ -1,0 +1,36 @@
+[package]
+name = "zynix-android"
+description = "UniFFI bridge exposing zynix-core to the Android System WebView shell."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "zynix_android"
+crate-type = ["cdylib", "staticlib", "lib"]
+path = "src/lib.rs"
+
+[features]
+uniffi-bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["uniffi-bindgen"]
+
+[dependencies]
+zynix-core = { workspace = true }
+uniffi = { version = "0.33.0", features = ["tokio"] }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+
+[build-dependencies]
+uniffi = { version = "0.33.0", features = ["build"] }

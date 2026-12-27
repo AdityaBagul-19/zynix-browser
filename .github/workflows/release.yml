@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+
+jobs:
+  release:
+    name: Build and release unsigned artifacts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - name: Build release
+        run: cargo build --release --locked
+      - name: Upload unsigned Windows binary
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.event.release.upload_url }}
+          asset_path: target/release/zynix.exe
+          asset_name: zynix-${{ github.ref_name }}-windows-x64.exe
+          asset_content_type: application/octet-stream

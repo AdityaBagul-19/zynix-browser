@@ -1,0 +1,39 @@
+[package]
+name = "zynix-core"
+description = "Platform-neutral browser domain logic for Zynix Browser (tabs, storage, filters, downloads, sessions)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "zynix_core"
+path = "src/lib.rs"
+
+[dependencies]
+adblock = { workspace = true }
+async-trait = { workspace = true }
+chrono = { workspace = true }
+futures-util = { workspace = true }
+percent-encoding = { workspace = true }
+prism-core = { workspace = true }
+prism-engine = { workspace = true }
+prism-torrent = { workspace = true }
+prism-video = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "net", "fs", "io-util", "test-util"] }
