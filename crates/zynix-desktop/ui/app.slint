@@ -105,16 +105,16 @@ component IconButton inherits Rectangle {
     width: compact ? 28px : 30px;
     height: compact ? 28px : 30px;
     border-radius: 9px;
-    background: !enabled ? #00000000 : (active ? Theme.accent : (btn-ta.has-hover ? Theme.surface-hover : #00000000));
+    background: !enabled ? #00000000 : (active ? rgba(244, 63, 94, 0.16) : (btn-ta.has-hover ? #FFFFFF12 : #00000000));
     border-width: 1px;
-    border-color: active ? Theme.accent : #00000000;
-    opacity: enabled ? 1.0 : 0.4;
+    border-color: active ? rgba(244, 63, 94, 0.45) : (btn-ta.has-hover ? #FFFFFF1F : #00000000);
+    opacity: enabled ? 1.0 : 0.35;
 
     PathIcon {
         x: (parent.width - 16px) / 2;
         y: (parent.height - 16px) / 2;
         d: root.icon-path;
-        tint: active ? #FFFFFF : (btn-ta.has-hover ? Theme.text : root.tint);
+        tint: active ? Theme.accent : (btn-ta.has-hover ? Theme.text : root.tint);
     }
 
     btn-ta := TouchArea {
@@ -138,12 +138,12 @@ component PillButton inherits Rectangle {
     height: 34px;
     border-radius: 10px;
     background: root.danger
-        ? (act-ta.has-hover ? rgba(229, 72, 77, 0.22) : rgba(229, 72, 77, 0.10))
-        : (root.active ? Theme.accent : (act-ta.has-hover ? Theme.surface-hover : Theme.surface-alt));
+        ? (act-ta.has-hover ? rgba(229, 72, 77, 0.18) : rgba(229, 72, 77, 0.08))
+        : (root.active ? rgba(244, 63, 94, 0.16) : (act-ta.has-hover ? #FFFFFF12 : #0B101D99));
     border-width: 1px;
     border-color: root.danger
-        ? rgba(229, 72, 77, 0.45)
-        : (root.active ? Theme.accent : Theme.border);
+        ? rgba(229, 72, 77, 0.35)
+        : (root.active ? rgba(244, 63, 94, 0.45) : (act-ta.has-hover ? #FFFFFF24 : #FFFFFF1A));
 
     HorizontalLayout {
         padding-left: 12px;
@@ -154,16 +154,16 @@ component PillButton inherits Rectangle {
             d: root.icon-path;
             tint: root.danger
                 ? #FF8A8F
-                : (root.active ? #FFFFFF : (act-ta.has-hover ? Theme.text : Theme.text-dim));
+                : (root.active ? Theme.accent : (act-ta.has-hover ? Theme.text : Theme.text-dim));
         }
 
         Text {
             text: root.label;
             color: root.danger
                 ? #FFB4B8
-                : (root.active ? #FFFFFF : Theme.text);
+                : (root.active ? #F8FAFC : Theme.text);
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 500;
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
@@ -188,10 +188,10 @@ component TabChip inherits Rectangle {
     min-width: 140px;
     max-width: 220px;
     height: 30px;
-    border-radius: 9px;
-    background: active ? Theme.surface-hover : (tab-ta.has-hover ? Theme.surface-alt : Theme.surface);
+    border-radius: 8px;
+    background: active ? #182033 : (tab-ta.has-hover ? #121826 : #00000000);
     border-width: 1px;
-    border-color: active ? Theme.accent : Theme.border;
+    border-color: active ? #FFFFFF1A : #00000000;
 
     tab-ta := TouchArea {
         mouse-cursor: pointer;
@@ -204,15 +204,17 @@ component TabChip inherits Rectangle {
         spacing: 8px;
 
         Rectangle {
-            width: 18px;
-            height: 18px;
-            border-radius: 9px;
-            background: active ? Theme.accent : Theme.border;
+            width: 16px;
+            height: 16px;
+            border-radius: 5px;
+            background: active
+                ? @linear-gradient(135deg, #F43F5E 0%, #8B5CF6 100%)
+                : #2A3448;
 
             Text {
                 text: "Z";
-                color: #FFFFFF;
-                font-size: 10px;
+                color: active ? #FFFFFF : #A9B4C8;
+                font-size: 9px;
                 font-weight: 700;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -221,9 +223,9 @@ component TabChip inherits Rectangle {
 
         Text {
             text: item.title == "" ? "New Tab" : item.title;
-            color: active ? Theme.text : Theme.text-dim;
+            color: active ? #F8FAFC : Theme.text-dim;
             font-size: 12px;
-            font-weight: active ? 600 : 400;
+            font-weight: active ? 500 : 400;
             vertical-alignment: center;
             overflow: elide;
             horizontal-stretch: 1;
@@ -240,7 +242,8 @@ component TabChip inherits Rectangle {
             width: 16px;
             height: 16px;
             border-radius: 8px;
-            background: close-ta.has-hover ? Theme.danger : #00000000;
+            opacity: (active || tab-ta.has-hover) ? 1.0 : 0.0;
+            background: close-ta.has-hover ? rgba(229, 72, 77, 0.9) : #00000000;
 
             PathIcon {
                 x: 2px;
@@ -270,7 +273,9 @@ component SidebarTab inherits Rectangle {
 
     height: 34px;
     border-radius: 9px;
-    background: active ? Theme.accent : (sbt-ta.has-hover ? Theme.surface-hover : #00000000);
+    background: active ? rgba(244, 63, 94, 0.14) : (sbt-ta.has-hover ? #FFFFFF0D : #00000000);
+    border-width: 1px;
+    border-color: active ? rgba(244, 63, 94, 0.35) : #00000000;
 
     HorizontalLayout {
         padding-left: 10px;
@@ -279,14 +284,14 @@ component SidebarTab inherits Rectangle {
 
         PathIcon {
             d: root.icon-path;
-            tint: root.active ? #FFFFFF : Theme.text-dim;
+            tint: root.active ? Theme.accent : Theme.text-dim;
         }
 
         Text {
             text: root.label;
-            color: root.active ? #FFFFFF : Theme.text;
+            color: root.active ? #F8FAFC : Theme.text;
             font-size: 13px;
-            font-weight: root.active ? 600 : 400;
+            font-weight: root.active ? 500 : 400;
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
@@ -309,9 +314,9 @@ component SidebarCard inherits Rectangle {
 
     height: 48px;
     border-radius: 10px;
-    background: card-ta.has-hover ? Theme.surface-hover : Theme.surface-alt;
+    background: card-ta.has-hover ? #141B2DCC : #0B101D88;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: card-ta.has-hover ? #38BDF866 : #FFFFFF1A;
 
     HorizontalLayout {
         padding-left: 10px;
@@ -430,7 +435,7 @@ export component AppWindow inherits Window {
             padding-right: 10px;
             padding-top: 4px;
             padding-bottom: 4px;
-            spacing: 8px;
+            spacing: 6px;
 
             if (root.private-mode) : Rectangle {
                 width: 74px;
@@ -462,18 +467,22 @@ export component AppWindow inherits Window {
 
             Rectangle { horizontal-stretch: 1; }
 
-            // Private Window pill — far right
+            // Private Window pill - far right
             Rectangle {
-                width: 96px;
+                width: 86px;
                 height: 28px;
-                border-radius: 14px;
-                background: priv-ta.has-hover ? Theme.surface-hover : Theme.surface;
+                border-radius: 8px;
+                background: root.private-mode
+                    ? rgba(244, 63, 94, 0.14)
+                    : (priv-ta.has-hover ? #FFFFFF0D : #00000000);
                 border-width: 1px;
-                border-color: root.private-mode ? Theme.accent : Theme.border;
+                border-color: root.private-mode
+                    ? rgba(244, 63, 94, 0.35)
+                    : (priv-ta.has-hover ? #FFFFFF1F : #00000000);
 
                 HorizontalLayout {
-                    padding-left: 10px;
-                    padding-right: 10px;
+                    padding-left: 8px;
+                    padding-right: 8px;
                     spacing: 6px;
 
                     PathIcon {
@@ -485,9 +494,9 @@ export component AppWindow inherits Window {
 
                     Text {
                         text: "Private";
-                        color: root.private-mode ? Theme.accent : Theme.text;
+                        color: root.private-mode ? #FDA4AF : Theme.text-dim;
                         font-size: 11px;
-                        font-weight: 600;
+                        font-weight: 500;
                         vertical-alignment: center;
                     }
                 }
@@ -497,6 +506,14 @@ export component AppWindow inherits Window {
                     clicked => { root.new-private-window(); }
                 }
             }
+        }
+
+        Rectangle {
+            y: parent.height - 1px;
+            x: 0px;
+            width: parent.width;
+            height: 1px;
+            background: #FFFFFF0A;
         }
     }
 
@@ -508,8 +525,8 @@ export component AppWindow inherits Window {
         y: 38px;
         width: parent.width;
         height: 44px;
-        background: Theme.surface;
-        border-width: 1px;
+        background: Theme.bg;
+        border-width: 0px;
         border-color: Theme.border;
 
         HorizontalLayout {
@@ -517,7 +534,7 @@ export component AppWindow inherits Window {
             padding-right: 10px;
             padding-top: 6px;
             padding-bottom: 6px;
-            spacing: 8px;
+            spacing: 6px;
 
             // Back
             IconButton {
@@ -551,13 +568,13 @@ export component AppWindow inherits Window {
             Rectangle {
                 horizontal-stretch: 1;
                 height: 32px;
-                border-radius: 18px;
-                background: Theme.glass;
+                border-radius: 16px;
+                background: #0B101DCC;
                 border-width: 1px;
-                border-color: addr-edit.has-focus ? Theme.focus-border : Theme.glass-border;
+                border-color: addr-edit.has-focus ? Theme.focus-border : #FFFFFF1F;
                 drop-shadow-blur: 24px;
-                drop-shadow-color: #00000088;
-                drop-shadow-offset-y: 4px;
+                drop-shadow-color: #00000066;
+                drop-shadow-offset-y: 2px;
 
                 HorizontalLayout {
                     padding-left: 14px;
@@ -596,14 +613,18 @@ export component AppWindow inherits Window {
                         clicked => { root.toggle-bookmark-star(); }
                     }
 
-                    // Zynix Shield badge with blocked count
+                    // Zynix Shield badge - compact neutral glass with blocked count
                     Rectangle {
                         width: 74px;
                         height: 28px;
                         border-radius: 14px;
-                        background: root.shield-enabled ? Theme.accent : Theme.surface;
+                        background: root.shield-enabled
+                            ? (shield-ta.has-hover ? #FFFFFF12 : #FFFFFF08)
+                            : rgba(229, 72, 77, 0.14);
                         border-width: 1px;
-                        border-color: root.shield-enabled ? Theme.accent : Theme.border;
+                        border-color: root.shield-enabled
+                            ? (shield-ta.has-hover ? #FFFFFF2E : #FFFFFF1F)
+                            : rgba(229, 72, 77, 0.4);
 
                         HorizontalLayout {
                             padding-left: 9px;
@@ -614,14 +635,18 @@ export component AppWindow inherits Window {
                                 icon-size: 14px;
                                 sw: 1.5px;
                                 d: "M8 1.5 L13.5 3.5 L13.5 8 C13.5 11 11 13.2 8 14.5 C5 13.2 2.5 11 2.5 8 L2.5 3.5 Z";
-                                tint: root.shield-enabled ? #FFFFFF : Theme.text-dim;
+                                tint: !root.shield-enabled
+                                    ? #FF8A8F
+                                    : (root.blocked-count > 0 ? Theme.accent : Theme.text-dim);
                             }
 
                             Text {
-                                text: "\{root.blocked-count}";
-                                color: root.shield-enabled ? #FFFFFF : Theme.text;
+                                text: root.blocked-count > 0 ? "\{root.blocked-count}" : "Shield";
+                                color: !root.shield-enabled
+                                    ? #FFB4B8
+                                    : (root.blocked-count > 0 ? #F8FAFC : Theme.text-dim);
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: 500;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
                             }
@@ -647,6 +672,14 @@ export component AppWindow inherits Window {
                 active: root.sidebar-visible;
                 clicked => { root.sidebar-toggle(); }
             }
+        }
+
+        Rectangle {
+            y: parent.height - 1px;
+            x: 0px;
+            width: parent.width;
+            height: 1px;
+            background: #FFFFFF0A;
         }
     }
 
@@ -716,7 +749,7 @@ export component AppWindow inherits Window {
                 image-fit: cover;
             }
 
-            // Subtle dark vignette overlay for text contrast
+            // Layered vignette overlay - calms the nebula and keeps text readable
             Rectangle {
                 x: 0px;
                 y: 0px;
@@ -725,75 +758,57 @@ export component AppWindow inherits Window {
                 background: #05070E66;
             }
 
-            // Organic starfield - twinkle paused when reduce-motion is on
-            for i in 28 : Rectangle {
-                x: Math.mod(i * 137 + 29, 97) * parent.width / 97;
-                y: Math.mod(i * 89 + 17, 89) * parent.height / 89;
-                width: 1px + Math.mod(i * 3, 3) * 1px;
-                height: 1px + Math.mod(i * 3, 3) * 1px;
-                border-radius: 1.5px;
-                background: i == 0 ? #C4B5FD : #FFFFFF;
-                opacity: root.reduce-motion
-                    ? (0.20 + Math.mod(i * 7, 10) / 18)
-                    : (0.20 + Math.mod(i * 7, 10) / 18) * (0.72 + 0.28 * sin(animation-tick() / 2s * 360deg + Math.mod(i * 67, 360) * 1deg));
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: @linear-gradient(180deg, #05070ED9 0%, #05070E33 16%, #05070E33 78%, #05070ED9 100%);
+            }
+
+            Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                background: @radial-gradient(circle, #05070E1A 0%, #05070E99 100%);
             }
 
             // Centered Zynix Z glass emblem
             emblem := Rectangle {
                 x: (parent.width - self.width) / 2;
-                y: max(8px, (parent.height - 388px) / 2);
-                width: 120px;
-                height: 120px;
-                border-radius: 60px;
-                background: @radial-gradient(circle, rgba(244, 63, 94, 0.34) 0%, rgba(139, 92, 246, 0.18) 42%, #00000000 72%);
+                y: max(8px, (parent.height - 316px) / 2);
+                width: 64px;
+                height: 64px;
+                border-radius: 18px;
+                background: @linear-gradient(135deg, #F43F5E 0%, #C0264B 45%, #6D28D9 100%);
                 border-width: 1px;
-                border-color: Theme.glass-border;
+                border-color: #FFFFFF33;
                 drop-shadow-blur: 24px;
                 drop-shadow-color: #00000088;
+                drop-shadow-offset-y: 8px;
 
-                Rectangle {
-                    x: 14px;
-                    y: 14px;
-                    width: 92px;
-                    height: 92px;
-                    border-radius: 46px;
-                    background: #0B101DCC;
-                    border-width: 1px;
-                    border-color: Theme.accent;
-                }
-
-                Rectangle {
-                    x: 38px;
-                    y: 38px;
-                    width: 44px;
-                    height: 44px;
-                    border-radius: 14px;
-                    background: @linear-gradient(135deg, #F43F5E 0%, #8B5CF6 100%);
-                    border-width: 1px;
-                    border-color: #FFFFFF44;
-
-                    Text {
-                        text: "Z";
-                        color: #FFFFFF;
-                        font-size: 24px;
-                        font-weight: 800;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
+                Text {
+                    text: "Z";
+                    color: #FFFFFF;
+                    font-size: 30px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
             }
 
             // Title
             newtab-title := Text {
                 x: (parent.width - self.width) / 2;
-                y: emblem.y + emblem.height + 6px;
+                y: emblem.y + emblem.height + 14px;
                 width: min(580px, parent.width - 48px);
+                height: 34px;
                 text: root.private-mode ? "Zynix Private" : "Zynix";
                 color: #FFFFFF;
-                font-size: 34px;
-                font-weight: 800;
+                font-size: 26px;
+                font-weight: 600;
                 horizontal-alignment: center;
-                height: 42px;
             }
 
             // Subtitle
@@ -801,15 +816,15 @@ export component AppWindow inherits Window {
                 x: (parent.width - self.width) / 2;
                 y: newtab-title.y + newtab-title.height + 2px;
                 width: min(560px, parent.width - 48px);
+                height: 22px;
                 text: root.private-mode
-                    ? "Private mode: history, cookies, and cache stay in memory - wiped on close."
-                    : "Fast, low-RAM browsing with Shield ad-blocking and Prism download acceleration.";
-                color: Theme.text;
-                opacity: 0.78;
+                    ? "Private session - history and cookies are discarded on close."
+                    : "Fast, private browsing with built-in ad blocking.";
+                color: #CBD5E1;
+                opacity: 0.72;
                 font-size: 13px;
                 horizontal-alignment: center;
-                wrap: word-wrap;
-                height: 34px;
+                overflow: elide;
             }
 
             // Floating glassmorphic search card
@@ -819,27 +834,29 @@ export component AppWindow inherits Window {
                 width: min(580px, parent.width - 48px);
                 height: 48px;
                 border-radius: 22px;
-                background: Theme.glass;
+                background: #0B101DCC;
                 border-width: 1px;
-                border-color: nt-edit.has-focus ? Theme.focus-border : Theme.glass-border;
+                border-color: nt-edit.has-focus ? Theme.focus-border : #FFFFFF24;
                 drop-shadow-blur: 24px;
                 drop-shadow-color: #00000088;
                 drop-shadow-offset-y: 8px;
 
                 HorizontalLayout {
-                    padding-left: 16px;
+                    padding-left: 18px;
                     padding-right: 8px;
                     spacing: 10px;
 
                     PathIcon {
+                        icon-size: 16px;
+                        sw: 1.5px;
                         d: "M7 12 A5 5 0 1 1 7 2 A5 5 0 0 1 7 12 Z M10.8 10.8 L14 14";
-                        tint: nt-edit.has-focus ? Theme.accent : #CBD5E1;
+                        tint: nt-edit.has-focus ? Theme.accent : #94A0BC;
                     }
 
                     nt-edit := LineEdit {
                         horizontal-stretch: 1;
                         text <=> root.newtab-query;
-                        placeholder-text: "Search the web or enter a URL";
+                        placeholder-text: "Search or enter a URL";
                         font-size: 14px;
                         accepted(txt) => {
                             root.address-submitted(txt);
@@ -849,7 +866,7 @@ export component AppWindow inherits Window {
 
                     IconButton {
                         icon-path: "M3 8 L13 8 M9 4 L13 8 L9 12";
-                        active: true;
+                        tint: root.newtab-query != "" ? Theme.accent : Theme.text-dim;
                         clicked => {
                             if (root.newtab-query != "") {
                                 root.address-submitted(root.newtab-query);
@@ -863,21 +880,21 @@ export component AppWindow inherits Window {
             // Quick-access glass bookmark tiles
             if (root.bookmarks.length > 0) : HorizontalLayout {
                 x: (parent.width - self.width) / 2;
-                y: nt-search.y + nt-search.height + 20px;
+                y: nt-search.y + nt-search.height + 18px;
                 width: min(580px, parent.width - 48px);
-                height: 92px;
+                height: 86px;
                 spacing: 12px;
                 alignment: center;
 
                 for bm in root.bookmarks : Rectangle {
-                    width: 112px;
-                    height: 88px;
-                    border-radius: 14px;
-                    background: bm-ta.has-hover ? rgba(11, 16, 29, 0.94) : Theme.glass;
+                    width: 108px;
+                    height: 82px;
+                    border-radius: 12px;
+                    background: bm-ta.has-hover ? #0B101DEE : #0B101DCC;
                     border-width: 1px;
-                    border-color: bm-ta.has-hover ? Theme.glass-hover-border : Theme.glass-border;
+                    border-color: bm-ta.has-hover ? Theme.glass-hover-border : #FFFFFF1F;
                     drop-shadow-blur: 24px;
-                    drop-shadow-color: #00000088;
+                    drop-shadow-color: #00000066;
                     drop-shadow-offset-y: 6px;
 
                     VerticalLayout {
@@ -889,25 +906,25 @@ export component AppWindow inherits Window {
                         spacing: 6px;
 
                         Rectangle {
-                            width: 34px;
-                            height: 34px;
-                            border-radius: 10px;
-                            background: rgba(244, 63, 94, 0.18);
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 9px;
+                            background: #FFFFFF0D;
                             border-width: 1px;
-                            border-color: rgba(244, 63, 94, 0.45);
+                            border-color: #FFFFFF1A;
 
                             PathIcon {
-                                x: 9px;
-                                y: 9px;
+                                x: 8px;
+                                y: 8px;
                                 icon-size: 16px;
-                                d: "M8 2 L13.5 5.5 L8 13 L2.5 5.5 Z";
-                                tint: #FDA4AF;
+                                d: "M4 2 L12 2 L12 14 L8 11 L4 14 Z";
+                                tint: bm-ta.has-hover ? Theme.accent : #CBD5E1;
                             }
                         }
 
                         Text {
                             text: bm.title == "" ? bm.url : bm.title;
-                            color: Theme.text;
+                            color: #F8FAFC;
                             font-size: 11px;
                             horizontal-alignment: center;
                             overflow: elide;
